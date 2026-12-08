@@ -860,3 +860,36 @@ a.lb-tr:hover { background: var(--surface-2); }
 .dice-board .dice-total small { font-size: 12px; }
 @media (max-width: 700px) { .dice-board .dice3d-stage { aspect-ratio: 1 / 1; min-height: 0; } .dice-board .dice-total { font-size: 40px; min-width: 84px; padding: 10px 14px; } }
 @media (max-width: 700px) { .dice-board .dice3d-stage { aspect-ratio: 4 / 3; } }
+
+/* ---- Casino chip stacks on the breaks card, a prize wheel on the giveaway card ---- */
+.cb-hero, .cb-promo { container-type: inline-size; }
+.cb-chips { position: absolute; left: 39%; bottom: 13%; z-index: 1; width: 200px; height: 150px; pointer-events: none; }
+.cb-stack { position: absolute; bottom: 0; display: flex; flex-direction: column-reverse; }
+.cb-stack.k1 { left: 0; --c: #ff3dd2; --d: #a3168a; }
+.cb-stack.k2 { left: 74px; --c: #9be81f; --d: #4f8a07; }
+.cb-chip {
+  display: block; width: 74px; height: 74px; border-radius: 50%; margin-top: -60px;
+  background:
+    radial-gradient(circle, var(--c) 0 46%, rgba(255, 255, 255, .95) 47% 50%, var(--c) 51% 58%, transparent 59%),
+    repeating-conic-gradient(var(--c) 0deg 33deg, #fff 33deg 45deg);
+  transform: rotateX(64deg);
+  box-shadow: 0 7px 0 var(--d), 0 12px 14px rgba(40, 0, 90, .35);
+}
+.cb-stack .cb-chip:first-child { margin-top: 0; }
+.cb-chip.lone {
+  position: absolute; left: 132px; bottom: 34px; --c: #ffb000; --d: #a66a00;
+  transform: rotate(-24deg) rotateY(58deg); box-shadow: 6px 0 0 var(--d), 10px 10px 16px rgba(40, 0, 90, .35);
+  animation: chipBob 3.6s ease-in-out infinite alternate;
+}
+@keyframes chipBob { to { translate: 0 -8px; } }
+.cb-promo-wheel { position: absolute; left: 34%; bottom: 4%; width: 170px; height: 170px; z-index: 1; }
+@container (max-width: 640px) { .cb-chips { display: none; } }
+@container (max-width: 560px) { .cb-promo-wheel { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cb-chip.lone { animation: none; } }
+.cb-stack { flex-direction: column; }
+.cb-chip { margin-top: -64px; }
+.cb-stack .cb-chip:first-child { margin-top: 0; }
+.cb-stack .cb-chip:last-child { box-shadow: 0 7px 0 var(--d), 0 14px 18px rgba(40, 0, 90, .45); }
+@container (max-width: 640px) { .cb-chips { display: block; } }
+@container (max-width: 760px) { .cb-chips { left: 36%; bottom: 6%; scale: .72; transform-origin: 0 100%; } }
+@container (max-width: 520px) { .cb-chips { display: none; } }

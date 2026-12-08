@@ -53,6 +53,11 @@ export default function Dashboard() {
             <i className="cb-arc a1" /><i className="cb-arc a2" />
             <i className="cb-pedestal" />
           </span>
+          <span className="cb-chips" aria-hidden="true">
+            <span className="cb-stack k1">{[0, 1, 2, 3, 4].map((i) => <i key={i} className="cb-chip" />)}</span>
+            <span className="cb-stack k2">{[0, 1, 2].map((i) => <i key={i} className="cb-chip" />)}</span>
+            <i className="cb-chip lone" />
+          </span>
           <span className="cb-hero-copy">
             <small>Tonight · {ready.length} of {TODAY.length} ready</small>
             <b>Tonight's<br />breaks</b>
@@ -79,6 +84,7 @@ export default function Dashboard() {
             <i className="cb-arc a3" /><i className="cb-arc a4" />
             <i className="cb-pedestal pp" />
           </span>
+          <Model3D name="wheel" poster={ART.wheel} motion="sway" turn={0.5} className="cb-promo-wheel" hoverParent={false} />
           <span className="cb-promo-copy">
             <small><i className="cb-live" />Live giveaway</small>
             <b>{entries} entries<br />on the wheel</b>
