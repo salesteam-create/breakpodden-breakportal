@@ -724,3 +724,22 @@ a.lb-tr:hover { background: var(--surface-2); }
   .wb3-title { font-size: 50px; }
   .wb3-plinth .wb3-name { font-size: 24px; }
 }
+
+/* All games share one win look; title sits straight (same pop, no tilt). */
+.wb3.tier-lime, .wb3.tier-violet, .wb3.tier-gold { --g1: #ffe58a; --g2: #ff4fd8; --glow: rgba(200, 80, 255, .55); }
+.wb3-title { transform: none; animation: wbTitleStraight .9s .1s cubic-bezier(.2, 1.6, .35, 1) both; }
+@keyframes wbTitleStraight { 0% { transform: scale(.1); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+
+/* In-pond winner ribbon matches the win card. */
+.winner-ribbon {
+  border-radius: 22px; color: #fff !important;
+  background: linear-gradient(100deg, #7b2ff7, #c026d3 60%, #ff3dd2) !important;
+  box-shadow: 0 14px 30px rgba(123, 47, 247, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.winner-ribbon .eyebrow { color: rgba(255, 255, 255, .85) !important; }
+.winner-ribbon b { font: 800 28px/1.1 var(--display); color: #fff; }
+.winner-ribbon { border: 0; }
+.pond .winner-ribbon { position: absolute; top: 18px; left: 50%; right: auto; width: auto; max-width: calc(100% - 40px); transform: translate(-50%); padding: 12px 30px; white-space: nowrap; }
+.pond.is-3d .winner-ribbon { left: calc(50% - 125px); }
+.winner-ribbon::after { display: none !important; }
+@media (max-width: 700px) { .pond.is-3d .winner-ribbon { left: 50%; } }
