@@ -849,3 +849,14 @@ a.lb-tr:hover { background: var(--surface-2); }
 @keyframes bubblePop { from { opacity: 0; transform: translateY(14px) scale(.6); } }
 @media (max-height: 640px) { .companion.docked .bubble { bottom: calc(100% - 20px); } }
 @media (prefers-reduced-motion: reduce) { .companion.docked .bubble { animation: none; } }
+
+/* Dice board as big as the wheel and the race: a wide, tall felt table that fills the card. */
+.action-bar > .dice-board { margin: -4px -6px 4px; }
+.dice-board .dice3d-stage {
+  height: auto !important; aspect-ratio: 16 / 10; min-height: 360px; max-height: 74vh; border-radius: 22px;
+  background: radial-gradient(70% 80% at 50% 38%, #3a1d8a, #170b3d 70%, #0e0a21) !important;
+}
+.dice-board .dice-total { right: 22px; top: 20px; min-width: 120px; padding: 14px 20px; font-size: 60px; border-radius: 20px; }
+.dice-board .dice-total small { font-size: 12px; }
+@media (max-width: 700px) { .dice-board .dice3d-stage { aspect-ratio: 1 / 1; min-height: 0; } .dice-board .dice-total { font-size: 40px; min-width: 84px; padding: 10px 14px; } }
+@media (max-width: 700px) { .dice-board .dice3d-stage { aspect-ratio: 4 / 3; } }

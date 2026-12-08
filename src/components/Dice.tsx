@@ -160,9 +160,9 @@ function Dice3D({ values, rollId, showTotal }: Props) {
       // Fit the whole tray, a little tilted so the dice read as 3D.
       const fitW = (TRAY_W + 1.2) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / aspect;
       const fitD = (TRAY_D + 1.6) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-      const d = Math.max(fitW, fitD) * 1.02;
+      const d = Math.max(fitW, fitD) * 0.98;
       cam.position.set(0, d * 0.9, d * 0.44);
-      cam.lookAt(0, 0, 0.15);
+      cam.lookAt(0, 0, -0.35);
     };
     frameCam(2);
 
