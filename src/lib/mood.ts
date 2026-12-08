@@ -1,3 +1,5 @@
+import { play } from './sfx.ts';
+
 // The puffin's mood, shared across the app. Draw screens publish what is
 // happening (rolling, spinning, revealed) and every puffin on screen reacts.
 
@@ -33,10 +35,13 @@ interface DrawState {
   startedAt?: number | null;
   duration?: number;
   order?: string[];
+  round?: number;
 }
 
 let lastKey = '';
+let lastRound = 0;
 let raceTimer = 0;
+let countTimers: number[] = [];
 
 /** Maps what the draw is doing to a puffin reaction. Repeats of the same state are ignored. */
 export function reactToDraw(p: DrawState) {
@@ -44,25 +49,38 @@ export function reactToDraw(p: DrawState) {
   if (p.kind === 'shuffle') key += p.phase;
   if (p.kind === 'wheel') key += `${p.spinning}${p.winner ?? ''}`;
   if (p.kind === 'duck') key += String(p.startedAt);
+  // Each shuffle round gets its own riffle, even though the phase stays the same.
+  if (p.kind === 'shuffle' && p.phase === 'shuffling' && p.round && p.round !== lastRound) play('shuffle', { rate: 0.92 + (p.round % 4) * 0.04 });
+  if (p.kind === 'shuffle') lastRound = p.round ?? 0;
   if (key === lastKey) return;
   lastKey = key;
   if (p.kind === 'shuffle') {
-    if (p.phase === 'sealed') setMood('wave', 1600, 'Sealed. Nobody can change it now.');
-    if (p.phase === 'rolling') setMood('nervous', 0, 'Come on, big numbers…');
+    if (p.phase === 'sealed') { setMood('wave', 1600, 'Sealed. Nobody can change it now.'); play('seal'); }
+    if (p.phase === 'rolling') { setMood('nervous', 0, 'Come on, big numbers…'); play('dice'); }
     if (p.phase === 'shuffling') setMood('nervous', 0, 'Shuffling the checklist…');
-    if (p.phase === 'revealed') setMood('celebrate', 5000, 'Results locked. Good luck everyone!');
+    if (p.phase === 'revealed') { setMood('celebrate', 5000, 'Results locked. Good luck everyone!'); play('win'); }
     if (p.phase === 'ready') setMood('idle');
   }
   if (p.kind === 'wheel') {
     if (p.spinning) setMood('nervous', 0, 'Round and round it goes…');
-    else if (p.winner) setMood('celebrate', 5000, `${p.winner} wins!`);
+    else if (p.winner) { setMood('celebrate', 5000, `${p.winner} wins!`); play('win'); play('cheer', { volume: 0.7 }); }
   }
   if (p.kind === 'duck') {
     window.clearTimeout(raceTimer);
+    countTimers.forEach(clearTimeout);
+    countTimers = [];
     if (p.startedAt) {
-      setMood('nervous', 0, 'Paddle, little ducks!');
-      const end = p.startedAt + (p.duration ?? 10) * 1000 - Date.now();
-      raceTimer = window.setTimeout(() => setMood('celebrate', 5000, p.order?.[0] ? `${p.order[0]} wins the race!` : undefined), Math.max(0, end));
+      const start = p.startedAt;
+      const at = (ms: number, f: () => void) => { if (ms >= -50) countTimers.push(window.setTimeout(f, Math.max(0, ms))); };
+      const until = start - Date.now();
+      // Countdown beeps on each whole second before the start, then the horn and the splash.
+      for (let k = Math.ceil(until / 1000); k >= 1; k--) at(until - k * 1000, () => play('beep'));
+      at(until, () => { play('go'); play('splash', { volume: 0.8 }); setMood('nervous', 0, 'Paddle, little ducks!'); });
+      const dur = (p.duration ?? 10) * 1000;
+      for (let q = 1; q <= 4; q++) at(until + (dur * q) / 5, () => play('quack', { rate: 0.85 + Math.random() * 0.4 }));
+      // The winner crosses at 78% of the race time (see DuckRace).
+      at(until + dur * 0.78, () => { play('win'); play('cheer', { volume: 0.7 }); });
+      raceTimer = window.setTimeout(() => setMood('celebrate', 5000, p.order?.[0] ? `${p.order[0]} wins the race!` : undefined), Math.max(0, until + dur * 0.78));
     }
   }
   if (p.kind === 'idle') setMood('idle');

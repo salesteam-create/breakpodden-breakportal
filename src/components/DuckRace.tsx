@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { sha256 } from '../lib/sha256.ts';
+import DuckPond3D from '../three/DuckPond3D.tsx';
+import { webglOK } from '../three/Puffin.tsx';
 
 // The finishing order is decided by the seeded draw before the start.
 // Each duck's path wobbles (so the lead changes) but crosses the line at its
@@ -13,7 +15,7 @@ function wobble(name: string) {
   return { amp: 0.06 + (b[0] / 255) * 0.08, freq: 1 + (b[1] / 255) * 2, phase: (b[2] / 255) * Math.PI * 2 };
 }
 
-const finishTime = (rank: number, total: number, duration: number) =>
+export const finishTime = (rank: number, total: number, duration: number) =>
   duration * (WIN_AT + (total > 1 ? ((1 - WIN_AT) * rank) / (total - 1) : 0));
 
 export function duckProgress(rank: number, total: number, elapsed: number, duration: number, name: string) {
@@ -68,6 +70,7 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
   const [now, setNow] = useState(Date.now());
   const leader = useRef<string | null>(null);
   const [callout, setCallout] = useState<{ text: string; at: number } | null>(null);
+  const [gl] = useState(webglOK);
   const count = ducks.length;
   const endAt = startedAt === null ? null : startedAt + duration * 1000;
 
@@ -118,7 +121,11 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
 
   return (
     <div className={`race${board ? ' with-board' : ''}`}>
-      <div className="pond" style={{ height: laneH * count + 34 }}>
+      <div className={`pond${gl ? ' is-3d' : ''}`} style={{ height: gl ? undefined : laneH * count + 34 }}>
+        {gl ? (
+          <DuckPond3D ducks={ducks} order={order} duration={duration} startedAt={startedAt} height={Math.min(height + 60, Math.max(360, count * 24 + 200))} fontScale={fontScale} />
+        ) : (
+          <>
         <div className="water" />
         <div className="pond-head">
           <span>Start</span><span>25 m</span><span>50 m</span><span>75 m</span><span className="gold">Finish</span>
@@ -149,6 +156,8 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
             );
           })}
         </div>
+          </>
+        )}
         {countdown !== null && (
           <div className="race-overlay"><span key={countdown} className="count" style={{ fontSize: 130 * fontScale }}>{countdown}</span></div>
         )}

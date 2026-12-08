@@ -19,6 +19,7 @@ import StreamView from './pages/StreamView.tsx';
 import TodayPage from './pages/TodayPage.tsx';
 import HistoryPage from './pages/HistoryPage.tsx';
 import Companion from './components/Companion.tsx';
+import { setMuted, useMuted } from './lib/sfx.ts';
 
 seedHistory();
 
@@ -143,6 +144,7 @@ export default function App() {
   const { theme, toggle } = useTheme();
   useStoreVersion();
   const wide = useWide();
+  const muted = useMuted();
   useEffect(() => setDrawer(false), [section, id]);
 
   // The pop-out stream window renders on its own, without the portal shell.
@@ -235,6 +237,15 @@ export default function App() {
               onClick={toggle}
             >
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+            </button>
+            <button
+              className={`icon-btn sound-btn${muted ? '' : ' on'}`}
+              aria-label={muted ? 'Turn game sounds on' : 'Mute game sounds'}
+              aria-pressed={!muted}
+              title={muted ? 'Sounds off' : 'Sounds on'}
+              onClick={() => setMuted(!muted)}
+            >
+              <Icon name={muted ? 'mute' : 'sound'} size={18} />
             </button>
             <button className="icon-btn" aria-label="Open stream view" title="Stream view" onClick={openStreamWindow}>
               <Icon name="live" size={18} />

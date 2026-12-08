@@ -4,7 +4,7 @@ import { fillerPrice, spotsSold, spotsTotal, unsoldCount, unsoldValue } from '..
 import { breakInfo } from '../lib/useBreak.ts';
 import { getChecklists, listDraws, openStreamWindow } from '../lib/store.ts';
 import { setMood } from '../lib/mood.ts';
-import { ART, type ArtName, type Tone } from '../art.ts';
+import { icon, PROPS, type ArtName, type Tone } from '../art.ts';
 import Puffin from '../three/Puffin.tsx';
 import Icon from '../components/Icon.tsx';
 import { CountUp, Monogram } from '../components/Media.tsx';
@@ -107,7 +107,7 @@ export default function Dashboard() {
           <div className="pd-games">
             {GAMES.map((g, i) => (
               <a key={g.href} href={g.href} className={`pd-game t-${g.tone}`} style={{ '--d': `${i * 60}ms` } as CSSProperties} onPointerMove={tilt} onPointerLeave={untilt}>
-                <img src={ART[g.art]} alt="" />
+                <img src={icon(g.art)} alt="" />
                 <b>{g.title}</b>
                 <span className="pd-game-meta">{g.meta}</span>
                 <span className="pd-game-cta">{g.cta} <Icon name="arrow" size={13} /></span>
@@ -144,6 +144,7 @@ export default function Dashboard() {
 
       <aside className="pd-rail" aria-label="Tonight's orders and draws">
         <div className="pd-pool">
+          <img className="pd-pool-chest" src={PROPS.chest} alt="" />
           <span>Boxes on the table tonight</span>
           <b><CountUp value={pool} format={kr} /></b>
           <span className="pd-pool-row"><span><b><CountUp value={buyers} /></b> buyers</span><span><b>{TODAY.length}</b> breaks</span><span><b>{draws.length}</b> sealed</span></span>

@@ -1,3 +1,4 @@
+import { PROPS } from '../art.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { giveawayEntries } from '../lib/data.ts';
 import { commitmentFor, newSeed, runWheel, type DrawInputs } from '../lib/fair.ts';
@@ -168,6 +169,7 @@ export default function WheelPage() {
           {latest && !spinning && (
             <div style={{ padding: '0 20px 20px' }} aria-live="polite">
               <div className="winner-banner" key={latest.index}>
+                <img className="wb-trophy" src={PROPS.trophy} alt="" />
                 <span className="eyebrow">Winner · {latest.prize}</span>
                 <b>{latest.name}</b>
               </div>

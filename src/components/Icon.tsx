@@ -5,11 +5,12 @@ import {
   CaretDown, CaretRight, Check, ClipboardText, Clock, Crown, DiceFive, DownloadSimple, Eye, FileText, Fire,
   FlagCheckered, GearSix, Hash, House, Lightning, List, ListBullets, LockSimple, LockSimpleOpen, MagicWand,
   MagnifyingGlass, Moon, Package, Play, Plus, Rows, Scissors, SealCheck, ShieldCheck, ShoppingCartSimple, Shuffle,
-  SidebarSimple, Sparkle, SquaresFour, Storefront, Sun, Ticket, Trash, Trophy, UploadSimple, UsersThree, Warning, X,
+  SidebarSimple, SpeakerHigh, SpeakerSlash, Sparkle, SquaresFour, Storefront, Sun, Ticket, Trash, Trophy, UploadSimple, UsersThree, Warning, X,
   type Icon as PhosphorIcon, type IconWeight,
 } from '@phosphor-icons/react';
 
 const ICONS = {
+  sound: SpeakerHigh, mute: SpeakerSlash,
   home: House, dice: DiceFive, ticket: Ticket, wheel: Aperture, duck: Bird, list: ListBullets, shield: ShieldCheck,
   lock: LockSimple, unlock: LockSimpleOpen, sparkle: Sparkle, shuffle: Shuffle, flag: FlagCheckered,
   popout: ArrowSquareOut, search: MagnifyingGlass, bell: Bell, sun: Sun, moon: Moon, reset: ArrowCounterClockwise,

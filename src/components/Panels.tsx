@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
+import { PROPS } from '../art.ts';
+import { play } from '../lib/sfx.ts';
 import { useEffect, useState } from 'react';
 import { inputsHash } from '../lib/fair.ts';
 import type { DrawRecord } from '../lib/store.ts';
-import { WORKSPACE } from '../lib/workspace.ts';
 import Icon from './Icon.tsx';
 
 export function Steps({ labels, current }: { labels: string[]; current: number }) {
@@ -123,15 +125,21 @@ export function RevealGrid({ pairs }: { pairs: { who: string; what: string; n: n
   const [flipped, setFlipped] = useState(0);
   useEffect(() => {
     setFlipped(0);
-    const t = window.setInterval(() => setFlipped((f) => (f >= pairs.length ? f : f + 1)), 180);
+    let f = 0;
+    const t = window.setInterval(() => {
+      if (f >= pairs.length) return;
+      f += 1;
+      play(f === pairs.length ? 'coin' : 'flip', { rate: 0.9 + (f % 5) * 0.05, volume: 0.7 });
+      setFlipped(f);
+    }, 180);
     return () => clearInterval(t);
   }, [pairs]);
   return (
     <div className="reveal" aria-live="polite">
       {pairs.map((p, i) => (
-        <div key={i} className={`rcard${i < flipped ? ' flipped' : ''}`} aria-label={`#${p.n} ${p.what}: ${p.who}`}>
+        <div key={i} className={`rcard${i < flipped ? ' flipped' : ''}`} style={{ '--i': i } as CSSProperties} aria-label={`#${p.n} ${p.what}: ${p.who}`}>
           <div className="rcard-inner">
-            <div className="rcard-face rcard-back" aria-hidden="true"><img src={WORKSPACE.logoMark} alt="" /></div>
+            <div className="rcard-face rcard-back" aria-hidden="true"><img src={PROPS.cardback} alt="" /></div>
             <div className="rcard-face rcard-front">
               <span className="num">{String(p.n).padStart(2, '0')}<i>/{String(pairs.length).padStart(2, '0')}</i></span>
               <span className="what">{p.what}</span>

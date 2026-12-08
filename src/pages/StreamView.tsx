@@ -1,3 +1,4 @@
+import { PROPS } from '../art.ts';
 import { useEffect, useState } from 'react';
 import { useStream } from '../lib/store.ts';
 import { WORKSPACE } from '../lib/workspace.ts';
@@ -94,6 +95,7 @@ export default function StreamView() {
         <div>
           {s.winner ? (
             <div className="winner-banner" style={{ padding: 40 }}>
+              <img className="wb-trophy" src={PROPS.trophy} alt="" />
               <span className="eyebrow" style={{ fontSize: 20 }}>Winner</span>
               <b style={{ fontSize: 72 }}>{s.winner}</b>
             </div>

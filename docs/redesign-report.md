@@ -67,3 +67,17 @@
 - **Generated art:** six game icons made with Higgsfield (GPT Image 2.6, transparent background, no text in the images), about 4.5 credits.
 - **Unchanged:** the draw engine, fairness proofs and every flow. 26 of 26 regression checks, 21 of 21 requirement checks and 10 of 10 unit tests pass; no page scroll from 1024 to 320 px.
 - **Size:** 4.7 MB single file. The old photo and video media is no longer bundled.
+
+## Sound, 3D games and shine
+
+Sound effects. Thirteen short effects made with Higgsfield Seed Audio (tap, tick, dice, shuffle, flip, coin, seal, beep, go, splash, quack, win, cheer). They are trimmed, loudness-matched and kept small (about 130 KB in total). Sound starts after the first click, which is a browser rule. A speaker button in the top bar mutes it and the choice is remembered. The stream window stays silent so it never doubles the host's audio.
+
+3D wheel. The wheel is now a real 3D object: a glossy face with the entrant names, a gold rim with 32 chasing bulbs, pegs, a gold hub and a pointer flap that kicks on every segment with a tick sound. It eases to the sealed result, glows on the winning segment and throws gold coins. The old flat wheel is kept as the fallback for devices without WebGL.
+
+3D duck race. Rippling water with lane ropes and buoys, a checkered finish line under a gold arch with bulbs, and ducks with foam wakes. Mid-race only the current top three carry name tags so names never pile up; at the finish the top three are numbered and the winner turns gold. The flat lanes remain the fallback.
+
+Shine. Both games share one stage: a studio panorama made with Higgsfield gives the gold and gloss real reflections, and a soft bloom picks out the bulbs and highlights without washing out the names.
+
+Higgsfield art. Animated icons for the six games, a card back for the reveal cards, and a trophy, coin and treasure chest used in the winner banners and the prize pool card.
+
+Checks. All 26 flow checks and 21 requirement checks pass with normal and reduced motion, 10 unit tests pass, and no page scrolls sideways from 1024 px down to 320 px. The single-file build is 5.9 MB.

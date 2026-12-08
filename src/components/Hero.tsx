@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Icon, { type IconName } from './Icon.tsx';
-import { ART, type ArtName, type Tone } from '../art.ts';
+import { icon, type ArtName, type Tone } from '../art.ts';
 
 interface Props {
   art: ArtName;
@@ -25,7 +25,7 @@ export default function Hero({ art, tone = 'violet', badge, chips, title, lede, 
     <section className={`hero play-hero t-${tone}${compact ? ' compact' : ''}`}>
       <div className="hero-stage" aria-hidden="true">
         <i className="orb o1" /><i className="orb o2" /><i className="spark s1" /><i className="spark s2" /><i className="spark s3" />
-        <img className="hero-art" src={ART[art]} alt="" />
+        <img className="hero-art" src={icon(art)} alt="" />
         <i className="hero-art-shadow" />
       </div>
       <div className="hero-body">
