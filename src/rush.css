@@ -687,3 +687,5 @@ a.lb-tr:hover { background: var(--surface-2); }
 @media (max-width: 560px) { .cb-promo-copy b { font-size: 26px; } .cb-host { right: -50px; width: 240px; height: 290px; } }
 .cb-host { bottom: -110px; }
 @media (max-width: 900px) { .cb-host { bottom: -70px; } }
+.wheel3d.is-fill .wheel3d-canvas { aspect-ratio: 6 / 5; min-height: 460px; max-height: 84vh; }
+@media (max-width: 700px) { .wheel3d.is-fill .wheel3d-canvas { aspect-ratio: 1 / 1.05; min-height: 0; } }

@@ -154,7 +154,7 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
       fov: 30, bloom: 0.55, threshold: 0.9, exposure: 0.95, keepBackground: true,
       onResize: (w, h) => {
         const a = w / Math.max(1, h);
-        CAM_Z = 13.2 / Math.min(1, a);
+        CAM_Z = (fill ? 12.5 : 13.2) / Math.min(1, a);
         if (Math.abs(a - bgAspect) > 0.05) { bg.dispose(); bg = backdrop(a); bgAspect = a; stage.scene.background = bg; }
       },
     });
