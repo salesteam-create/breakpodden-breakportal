@@ -106,6 +106,12 @@ export default function DuckPond3D({ ducks, order, duration, startedAt, height, 
     const depth = Math.min(n * 1.05, 15);
     const sp = depth / n;
     const scale = Math.min(1, sp * 1.05);
+    // Camera director: the wide overview is the resting shot; during the race the
+    // camera glides between chase, side, head-on and finish-line shots, then orbits the winner.
+    const ov = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+    let camInit = false;
     const stage = createStage(el, {
       fov: 34,
       bloom: 0.4,
@@ -114,8 +120,11 @@ export default function DuckPond3D({ ducks, order, duration, startedAt, height, 
       onResize: (w, h, cam) => {
         const a = w / h;
         const dist = 16 + Math.max(0, 1.9 - a) * 14 + depth * 0.25;
-        cam.position.set(1.4, dist * 0.95, dist * 0.55);
-        cam.lookAt(1.4, -0.4, 0);
+        ov.pos.set(1.4, dist * 0.95, dist * 0.55);
+        ov.look.set(1.4, -0.4, 0);
+        if (!camInit) { camInit = true; camPos.copy(ov.pos); camLook.copy(ov.look); }
+        cam.position.copy(camPos);
+        cam.lookAt(camLook);
       },
     });
     const { scene } = stage;
@@ -235,6 +244,9 @@ export default function DuckPond3D({ ducks, order, duration, startedAt, height, 
     const labelEls = () => Array.from(labels.current?.children ?? []) as HTMLElement[];
     const v = new THREE.Vector3();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wantPos = new THREE.Vector3();
+    const wantLook = new THREE.Vector3();
+    let wonAt = 0;
 
     stage.onFrame((t, dt) => {
       const { order: ord, duration: dur, startedAt: at } = live.current;
@@ -304,6 +316,7 @@ export default function DuckPond3D({ ducks, order, duration, startedAt, height, 
           const half = lab.offsetWidth / 2 + 6;
           const px = Math.min(rect.width - half, Math.max(half, ((v.x + 1) / 2) * rect.width));
           lab.style.transform = `translate(${px}px, ${((1 - v.y) / 2) * rect.height}px) translate(-50%, -100%)`;
+          lab.style.opacity = v.z > 1 || Math.abs(v.x) > 1.05 || v.y > 1.1 || v.y < -1.05 ? '0' : '';
           const txt = `${done && rank < 3 ? `${rank + 1}. ` : ''}${r.name}`;
           if (lab.textContent !== txt) lab.textContent = txt;
           lab.classList.toggle('champ', isChamp);
@@ -311,6 +324,49 @@ export default function DuckPond3D({ ducks, order, duration, startedAt, height, 
         }
       });
       bulbs.forEach((m, i) => { m.emissiveIntensity = calm ? 1.6 : (Math.floor(t * (racing ? 8 : 2)) + i) % 3 === 0 ? 3.4 : 0.6; });
+
+      // ---- Camera director ----
+      const byX = [...rows].sort((a, b) => b.g.position.x - a.g.position.x);
+      const front = byX[0];
+      const top3z = byX.slice(0, 3).reduce((a, r) => a + r.g.position.z, 0) / Math.min(3, byX.length);
+      if (won && !wonAt) wonAt = t;
+      if (!won) wonAt = 0;
+      let ease = 2.2;
+      if (calm || !front || at === null) {
+        wantPos.copy(ov.pos); wantLook.copy(ov.look);
+        if (!calm) wantPos.x += Math.sin(t * 0.25) * 1.2;
+      } else if (won) {
+        const champRow = rows.find((r) => (rankOf.get(r.name) ?? 0) === 0) ?? front;
+        const k = t - wonAt;
+        if (k < 10) {
+          // Slow orbit around the winning duck.
+          const a = 0.6 + k * 0.55;
+          const R = 2.6 * Math.max(scale, 0.6) + 1.2;
+          wantPos.set(champRow.g.position.x + Math.cos(a) * R, 1.1 + 0.4 * Math.max(scale, 0.6), champRow.g.position.z + Math.sin(a) * R);
+          wantLook.set(champRow.g.position.x, 0.35 * scale + 0.1, champRow.g.position.z);
+          ease = 3;
+        } else { wantPos.copy(ov.pos); wantLook.copy(ov.look); ease = 1.2; }
+      } else if (!racing) {
+        // Countdown: low shot along the start line.
+        wantPos.set(START - 3.5, 1.5, (n - 1) / 2 * sp * 0.4 + 3.5);
+        wantLook.set(START + 1.5, 0.2, 0);
+      } else {
+        const lx = front.g.position.x;
+        const shot = lx > FINISH - 4.5 ? 4 : Math.floor(elapsed / 2.8) % 4;
+        const s = Math.max(scale, 0.6);
+        if (shot === 0) { wantPos.set(lx - 4.2 * s - 1, 1.5 + s, front.g.position.z + 2.2); wantLook.set(lx + 2, 0.2, front.g.position.z); }
+        else if (shot === 1) { wantPos.set(lx + 0.6, 1.1 + s * 0.6, top3z + 3.2 + s * 1.5); wantLook.set(lx - 0.6, 0.25, top3z); }
+        else if (shot === 2) { wantPos.set(lx + 4.2 * s + 1.6, 1.5 + s * 0.6, front.g.position.z + 0.8); wantLook.set(lx, 0.3, front.g.position.z); }
+        else if (shot === 3) { wantPos.copy(ov.pos); wantLook.copy(ov.look); wantLook.x = (ov.look.x + lx) / 2; }
+        else { wantPos.set(FINISH + 3.2, 1.5, front.g.position.z + 3); wantLook.set(FINISH - 1.5, 0.25, front.g.position.z); }
+        // A touch of handheld shake while racing.
+        wantPos.y += Math.sin(t * 9) * 0.02;
+      }
+      const f = 1 - Math.exp(-dt * ease);
+      camPos.lerp(wantPos, f);
+      camLook.lerp(wantLook, f);
+      stage.camera.position.copy(camPos);
+      stage.camera.lookAt(camLook);
     });
     return () => stage.dispose();
   }, [ducks.join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps

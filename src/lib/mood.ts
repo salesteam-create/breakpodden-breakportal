@@ -97,7 +97,7 @@ export function reactToDraw(p: DrawState) {
       raceTimer = window.setTimeout(() => {
         setMood('celebrate', 5000, p.order?.[0] ? `${p.order[0]} wins the race!` : undefined);
         if (p.order?.[0]) celebrate({ game: 'Duck race', name: p.order[0], prize: 'First across the line', note: p.order[1] ? `${p.order[1]} came second` : undefined, tier: 'gold' });
-      }, Math.max(0, until + dur * 0.78));
+      }, Math.max(0, until + dur * 0.78 + 3200)); // after the camera's victory orbit around the winning duck
     }
   }
   if (p.kind === 'idle') setMood('idle');
