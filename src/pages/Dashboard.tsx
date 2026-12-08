@@ -48,10 +48,22 @@ export default function Dashboard() {
     <div className="lobby cb">
       <section className="cb-top" aria-label="Tonight">
         <a href={`#/break/${next.id}`} className="cb-hero" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
+          <span className="cb-deco" aria-hidden="true">
+            <i className="cb-burst" /><i className="cb-ring r1" /><i className="cb-ring r2" />
+            <img className="cb-float d1" src={ART.dice} alt="" />
+            <img className="cb-float d2" src={ART.cards} alt="" />
+            <img className="cb-float d3" src={PROPS.coin} alt="" />
+            {[0, 1, 2, 3, 4].map((i) => <i key={i} className={`cb-spark s${i}`} />)}
+          </span>
           <span className="cb-hero-copy">
             <small>Tonight · {ready.length} of {TODAY.length} ready</small>
             <b>Tonight's<br />breaks</b>
-            <span><CountUp value={pool} format={kr} /> in boxes, {buyers} buyers. Next up: #{next.number} at {next.time}.</span>
+            <span>Next up: #{next.number} at {next.time}.</span>
+            <span className="cb-stats">
+              <span><b>{TODAY.length}</b>breaks</span>
+              <span><b>{buyers}</b>buyers</span>
+              <span><b><CountUp value={pool} format={kr} /></b>in boxes</span>
+            </span>
             <span className="cb-cta">Open break #{next.number}</span>
           </span>
           <Model3D name="chest" poster={PROPS.chest} motion="bob" className="cb-hero-prop" />
@@ -60,9 +72,20 @@ export default function Dashboard() {
         </a>
 
         <a href="#/wheel" className="cb-promo" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
+          <span className="cb-deco" aria-hidden="true">
+            <i className="cb-burst" />
+            <img className="cb-bigwheel" src={ART.wheel} alt="" />
+            <img className="cb-float d4" src={PROPS.coin} alt="" />
+            <img className="cb-float d5" src={PROPS.coin} alt="" />
+            {[0, 1, 2, 3].map((i) => <i key={i} className={`cb-spark p${i}`} />)}
+          </span>
           <span className="cb-promo-copy">
             <small>Live giveaway</small>
             <b>{entries} entries<br />on the wheel</b>
+            <span className="cb-faces">
+              {uniqueEntrants().slice(0, 4).map((n) => <span key={n} className="cb-face"><Monogram name={n} size={30} /></span>)}
+              <span className="cb-face more">+{Math.max(0, ducks - 4)}</span>
+            </span>
             <span className="cb-cta">Spin now</span>
           </span>
           <Host className="cb-host" framing="bust" face={-0.35} label="The Break Portal host" />
