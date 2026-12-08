@@ -145,15 +145,19 @@ export default function WinBurst() {
   return (
     <div className={`wb3 tier-${win.tier ?? 'gold'}${leaving ? ' out' : ''}`} role="status" aria-live="assertive" key={win.id}>
       <div className="wb3-dim" />
+      <div className="wb3-spot l" />
+      <div className="wb3-spot r" />
       <div className="wb3-rays" />
       <div className="wb3-aura" />
       {!calm && <Confetti seed={win.id} />}
+      {/* Big blurred coins drifting at the edges, like a game-show reveal. */}
+      {[0, 1, 2, 3, 4, 5].map((i) => <img key={i} className={`wb3-float f${i}`} src={PROPS.coin} alt="" />)}
       <div className="wb3-stage">
         <div className="wb3-card">
-          <span className="wb3-badge">Winner</span>
           <Trophy />
+          <h2 className="wb3-title">You Win!</h2>
+          <div className="wb3-plinth"><b className="wb3-name">{win.name}</b></div>
           <span className="wb3-game">{win.game}</span>
-          <b className="wb3-name">{win.name}</b>
           {win.prize && <span className="wb3-prize">{win.prize}</span>}
           {win.note && <span className="wb3-note">{win.note}</span>}
           <i className="wb3-shine" />

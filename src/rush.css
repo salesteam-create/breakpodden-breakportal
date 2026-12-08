@@ -424,3 +424,42 @@ a.lb-tr:hover { background: var(--surface-2); }
 .host-cameo-bubble { position: absolute; left: 50%; top: -6px; translate: -50% -100%; white-space: nowrap; padding: 8px 14px; border-radius: 14px; background: #fff; color: #1a1430; font: 600 13.5px var(--sans); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); opacity: 0; transition: opacity .3s .6s; }
 .host-cameo.up .host-cameo-bubble { opacity: 1; }
 @media (max-width: 640px) { .host-cameo { width: 170px; height: 220px; } }
+
+/* ---- Win reveal, game-show style: deep blue stage, spotlights, script "You Win!" on a plinth ---- */
+.wb3-dim { background: radial-gradient(70% 70% at 50% 42%, rgba(48, 52, 220, .88), rgba(14, 16, 90, .94) 55%, rgba(4, 6, 30, .97)); }
+.wb3-spot { position: absolute; top: -10vh; width: 26vmax; height: 120vh; background: linear-gradient(180deg, rgba(160, 190, 255, .32), rgba(160, 190, 255, 0) 80%); filter: blur(6px); transform-origin: 50% 0; animation: wbFade .5s both, wbSweep 4.5s ease-in-out infinite alternate; clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+.wb3-spot.l { left: 8vw; --a: -18deg; --b: 6deg; }
+.wb3-spot.r { right: 8vw; --a: 18deg; --b: -6deg; animation-delay: 0s, -2.2s; }
+@keyframes wbSweep { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+.wb3-card { background: none; border: 0; box-shadow: none; overflow: visible; width: 340px; gap: 6px; }
+.wb3-title {
+  margin: -18px 0 0; white-space: nowrap; font: 400 76px/1 'Kaushan Script', var(--display); letter-spacing: -.01em; transform: rotate(-6deg);
+  background: linear-gradient(180deg, #ffffff 30%, #d9ccff 60%, #b79bff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 2px #5b2cff) drop-shadow(0 4px 0 #3a1aa8) drop-shadow(0 0 26px rgba(140, 100, 255, .9));
+  animation: wbTitle .9s .1s cubic-bezier(.2, 1.6, .35, 1) both;
+}
+@keyframes wbTitle { 0% { transform: scale(.1) rotate(-30deg); opacity: 0; } 60% { transform: scale(1.18) rotate(-3deg); opacity: 1; } 100% { transform: scale(1) rotate(-6deg); } }
+.wb3-plinth {
+  margin-top: -8px; padding: 12px 30px 14px; min-width: 220px; max-width: 100%;
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%);
+  background: linear-gradient(180deg, #c04dff, #7a1fe0 60%, #5a12b8);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35);
+  animation: wbPlinth .6s .45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes wbPlinth { from { transform: scaleX(.1); opacity: 0; } }
+.wb3-plinth .wb3-name { font: 800 28px/1.1 var(--display); color: #fff; background: none; -webkit-background-clip: initial; background-clip: initial; filter: drop-shadow(0 2px 0 rgba(40, 0, 90, .6)); }
+.wb3-game { margin-top: 10px; color: #c9d2ff; }
+.wb3-prize { background: rgba(255, 255, 255, .12); color: #fff; }
+.wb3-note { color: #c0c6ef; }
+.wb3-float { position: absolute; width: 110px; height: 110px; object-fit: contain; filter: blur(1.5px) drop-shadow(0 10px 20px rgba(0, 0, 0, .4)); animation: wbFloatIn .9s cubic-bezier(.2, 1.4, .4, 1) both, wbBob 3.2s ease-in-out infinite alternate; }
+.wb3-float.f0 { left: 9%; top: 16%; width: 120px; height: 120px; animation-delay: .2s, 0s; }
+.wb3-float.f1 { right: 11%; top: 12%; width: 90px; height: 90px; filter: blur(3px); animation-delay: .3s, -1s; }
+.wb3-float.f2 { left: 16%; bottom: 14%; width: 80px; height: 80px; filter: blur(4px); animation-delay: .35s, -2s; }
+.wb3-float.f3 { right: 7%; bottom: 20%; width: 130px; height: 130px; animation-delay: .25s, -.5s; }
+.wb3-float.f4 { left: 44%; top: 5%; width: 70px; height: 70px; filter: blur(2px); animation-delay: .4s, -1.6s; }
+.wb3-float.f5 { left: 4%; top: 52%; width: 60px; height: 60px; filter: blur(5px); animation-delay: .45s, -2.4s; }
+@keyframes wbFloatIn { from { transform: scale(0) rotate(-90deg); opacity: 0; } }
+@keyframes wbBob { from { translate: 0 -10px; rotate: -8deg; } to { translate: 0 12px; rotate: 10deg; } }
+.wb3-close { background: linear-gradient(180deg, #ff4d6d, #e0173f); border: 0; height: 44px; padding: 0 30px; font-weight: 700; box-shadow: 0 6px 0 #9c0c2a, 0 12px 24px rgba(0, 0, 0, .35); }
+@media (max-width: 640px) { .wb3-title { font-size: 58px; } .wb3-float { width: 64px !important; height: 64px !important; } }
+@media (prefers-reduced-motion: reduce) { .wb3-title, .wb3-plinth, .wb3-float, .wb3-spot { animation: none !important; } }
