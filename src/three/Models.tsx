@@ -6,7 +6,8 @@
 //
 // Models were generated with Higgsfield (image to 3D) from the game art and
 // shrunk offline (quantized geometry, 640 px texture). They load from
-// ./models/<name>.glb next to the page; the still image shows until then.
+// ./models/<name>.glb.wasm next to the page (binary glTF; the .wasm suffix only
+// because the artifact host serves a fixed list of extensions). The still image shows until then.
 
 import { useEffect, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
@@ -39,7 +40,7 @@ const loader = new GLTFLoader();
 export function load(name: ModelName) {
   let p = cache.get(name);
   if (!p) {
-    p = loader.loadAsync(`./models/${name}.glb`).then((g) => {
+    p = loader.loadAsync(`./models/${name}.glb.wasm`).then((g) => {
       const obj = g.scene;
       // Glossy toy finish: swap the matte scan material for a clear-coated one.
       obj.traverse((o) => {
