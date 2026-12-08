@@ -73,6 +73,8 @@ function makeLayer() {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.setClearColor(0x000000, 0);
+  // Views can overlap (chest box over the cards box): clear colour once per frame, only depth per view.
+  renderer.autoClear = false;
   const canvas = renderer.domElement;
   canvas.className = 'models-layer';
   canvas.setAttribute('aria-hidden', 'true');
@@ -162,6 +164,7 @@ function makeLayer() {
       cam.updateProjectionMatrix();
       renderer.setViewport(r.left, h - r.bottom, r.width, r.height);
       renderer.setScissor(cx, h - cy - ch, cw, ch);
+      renderer.clearDepth();
       renderer.render(scene, cam);
       v.root.visible = false;
       if (!v.shown) {
