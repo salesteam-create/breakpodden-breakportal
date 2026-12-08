@@ -220,7 +220,7 @@ function Dice3D({ values, rollId, showTotal }: Props) {
       if (!w || !h) return;
       const pr = renderer.getPixelRatio();
       if (renderer.domElement.width !== Math.floor(w * pr) || renderer.domElement.height !== Math.floor(h * pr)) {
-        renderer.setSize(w, h, false);
+        renderer.setSize(w, h); // also sets CSS size, so high-DPI screens are not cropped
         cam.aspect = w / h;
         cam.updateProjectionMatrix();
         frameCam(cam.aspect);
