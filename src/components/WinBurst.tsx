@@ -12,7 +12,7 @@ import { load } from '../three/Models.tsx';
 import Puffin, { webglOK } from '../three/Puffin.tsx';
 import { PROPS } from '../art.ts';
 
-const HOLD = 4600;
+const HOLD = 6000;
 
 /** Spinning 3D trophy on its own small canvas (the overlay sits above the shared model layer). */
 function Trophy() {
@@ -157,7 +157,7 @@ export default function WinBurst() {
           {win.note && <span className="wb3-note">{win.note}</span>}
           <i className="wb3-shine" />
         </div>
-        <Puffin className="wb3-puffin" mood="celebrate" label="Puffin cheering for the winner" />
+        <Puffin className="wb3-puffin" mood="celebrate" framing="party" money label="Puffin cheering for the winner" />
       </div>
       <button className="wb3-close" onClick={() => setLeaving(true)}>Close</button>
     </div>

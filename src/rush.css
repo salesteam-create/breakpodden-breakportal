@@ -335,7 +335,8 @@ a.lb-tr:hover { background: var(--surface-2); }
 .wb3-prize { margin-top: 6px; padding: 6px 12px; border-radius: 10px; background: rgba(255, 255, 255, .08); font-size: 13.5px; font-weight: 500; animation: wbFade .4s .45s both; }
 .wb3-note { font-size: 12.5px; color: #a9a3ba; animation: wbFade .4s .55s both; }
 .wb3-shine { position: absolute; inset: -20% auto -20% -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); transform: skewX(-20deg); animation: wbShine 1.4s .6s ease-in-out both; pointer-events: none; }
-.wb3-puffin { width: 230px; height: 300px; margin-left: -44px; margin-bottom: -26px; animation: wbHop .7s .25s cubic-bezier(.2, 1.5, .4, 1) both; }
+/* Pulled-back camera: the canvas is big so the jumps and thrown money have room; it overlaps the card. */
+.wb3-puffin { width: 680px; height: 680px; margin: -310px -270px -70px -270px; animation: wbHop .7s .25s cubic-bezier(.2, 1.5, .4, 1) both; }
 .wb3-close { pointer-events: auto; position: absolute; bottom: 7vh; left: 50%; translate: -50% 0; height: 38px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; font: 500 13.5px var(--sans); cursor: pointer; animation: wbFade .4s .8s both; }
 .wb3.out { animation: wbOut .42s ease both; }
 @keyframes wbFade { from { opacity: 0; } }
@@ -351,7 +352,7 @@ a.lb-tr:hover { background: var(--surface-2); }
 @media (max-width: 640px) {
   .wb3-stage { flex-direction: column; align-items: center; }
   .wb3-card { width: min(300px, calc(100vw - 48px)); }
-  .wb3-puffin { width: 150px; height: 190px; margin: -30px 0 0; order: -1; }
+  .wb3-puffin { width: 480px; height: 480px; margin: -270px -90px -34px; order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wb3-rays, .wb3-aura, .wb3-card, .wb3-name, .wb3-puffin, .wb3-shine, .lb-banner, .lb-game { animation: none !important; }
