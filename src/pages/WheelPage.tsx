@@ -4,9 +4,9 @@ import { commitmentFor, newSeed, runWheel, type DrawInputs } from '../lib/fair.t
 import { newDrawId, openStreamWindow, publishStream, saveDraw, type DrawRecord } from '../lib/store.ts';
 import Wheel, { landingRotation } from '../components/Wheel.tsx';
 import { FairnessPanel, LogPanel } from '../components/Panels.tsx';
-import PageHeader from '../components/PageHeader.tsx';
+import Hero from '../components/Hero.tsx';
 import Icon from '../components/Icon.tsx';
-import { Sparks } from '../components/Art.tsx';
+import { MEDIA } from '../media.ts';
 
 const SPIN_MS = 6400;
 
@@ -106,20 +106,34 @@ export default function WheelPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Giveaway"
+      <Hero
+        image={MEDIA.heroWheel}
+        vivid
+        compact
+        badge={{ icon: 'sparkle', label: 'Giveaway' }}
+        chips={
+          record ? (
+            revealed ? <span className="chip chip-good">Closed · verifiable</span> : <span className="chip chip-gold"><Icon name="lock" size={12} /> Sealed</span>
+          ) : (
+            <span className="tag">Not sealed</span>
+          )
+        }
         title="Wheel of fortune"
-        actions={<button className="btn btn-secondary" onClick={openStreamWindow}><Icon name="external" size={16} /> Pop out stream view</button>}
-      >
-        One segment per purchase. Three spots bought means three entries on the wheel.
-      </PageHeader>
+        lede="One segment per purchase. Three spots bought means three entries on the wheel."
+        stats={[
+          { label: 'Entries', value: entries.length },
+          { label: 'Buyers', value: counts.length },
+          { label: 'Winners', value: allWinners.length },
+        ]}
+        actions={<button className="btn btn-outline" onClick={openStreamWindow}><Icon name="popout" size={17} /> Pop out stream view</button>}
+      />
 
       <div className="workspace">
-        <div className="card">
+        <div className="card stage">
           <div className="action-bar" key={`${!!record}-${revealed}`}>
             {!record && (
               <>
-                <button className="btn btn-gold btn-lg" data-magnetic onClick={seal}><Icon name="lock" size={18} /> Seal giveaway</button>
+                <button className="btn btn-primary btn-lg" onClick={seal}><Icon name="lock" size={18} /> Seal giveaway</button>
                 <span className="hint">Locks the {entries.length} entries and a secret seed before the first spin.</span>
               </>
             )}
@@ -129,15 +143,15 @@ export default function WheelPage() {
                   <label htmlFor="wheel-prize">Prize for this spin</label>
                   <input id="wheel-prize" type="text" value={prize} onChange={(e) => setPrize(e.target.value)} />
                 </div>
-                <button className="btn btn-gold btn-lg" data-magnetic onClick={spin} disabled={spinning || remaining.length - (pending ? 1 : 0) === 0}>
+                <button className="btn btn-primary btn-lg" onClick={spin} disabled={spinning || remaining.length - (pending ? 1 : 0) === 0}>
                   {spinning ? <><span className="spinner" /> Spinning…</> : <><Icon name="wheel" size={18} /> {allWinners.length ? 'Spin again' : 'Spin the wheel'}</>}
                 </button>
-                <button className="btn btn-lg" onClick={finish} disabled={spinning || allWinners.length === 0}><Icon name="shield" size={18} /> Close and reveal</button>
+                <button className="btn btn-outline" onClick={finish} disabled={spinning || allWinners.length === 0}>Close and reveal</button>
               </>
             )}
             {revealed && (
               <>
-                <span className="chip chip-good"><Icon name="check" size={12} /> Giveaway closed</span>
+                <span className="chip chip-good"><Icon name="check" size={13} /> Giveaway closed</span>
                 <span className="hint">{allWinners.length} winners. The proof page lets anyone recompute every spin.</span>
               </>
             )}
@@ -152,7 +166,6 @@ export default function WheelPage() {
           {latest && !spinning && (
             <div style={{ padding: '0 20px 20px' }} aria-live="polite">
               <div className="winner-banner" key={latest.index}>
-                <Sparks />
                 <span className="eyebrow">Winner · {latest.prize}</span>
                 <b>{latest.name}</b>
               </div>
@@ -165,11 +178,11 @@ export default function WheelPage() {
           <div className="card">
             <div className="card-head"><h3>Winners</h3><span className="dim mono">{allWinners.length}</span></div>
             <div className="card-pad" style={{ paddingTop: 8, paddingBottom: 8 }}>
-              {allWinners.length === 0 && <p className="dim" style={{ margin: '10px 0' }}>No spins yet. Winners appear here in spin order.</p>}
+              {allWinners.length === 0 && <p className="dim" style={{ margin: '10px 0' }}>No spins yet.</p>}
               {allWinners.map((w, i) => (
-                <div key={i} className="spread" style={{ padding: '9px 0', borderBottom: '1px solid var(--border-subtle)', fontSize: 13.5 }}>
-                  <span><b className="gold tnum">{i + 1}.</b> {w.name}</span>
-                  <span className="muted">{w.prize}</span>
+                <div key={i} className="winner-row">
+                  <span className={`place m${Math.min(i + 1, 4)}`}>{i + 1}</span>
+                  <span className="wr-text"><b>{w.name}</b><span className="muted">{w.prize}</span></span>
                 </div>
               ))}
             </div>

@@ -6,6 +6,9 @@ import ShuffleBoard from '../components/ShuffleBoard.tsx';
 import { FairnessPanel, LogPanel, RevealGrid, Steps, VoidedPanel, downloadCsv } from '../components/Panels.tsx';
 import { RollProgress, ShuffleModeControl, VoidButton } from '../components/DrawControls.tsx';
 import Icon from '../components/Icon.tsx';
+import Hero from '../components/Hero.tsx';
+import { AvatarStack } from '../components/Media.tsx';
+import { MEDIA } from '../media.ts';
 
 const brk = BREAKS.find((b) => b.id === '394')!;
 const STEPS = ['Import buyers', 'Load checklist', 'Seal draw', 'Roll and shuffle', 'Reveal'];
@@ -69,8 +72,8 @@ export default function RandomBreak() {
   if (step === 0)
     action = (
       <>
-        <button className="btn btn-gold btn-lg" data-magnetic onClick={importOrders} disabled={importing}>
-          {importing ? <><span className="spinner" /> Importing {imported}/{slots.length}…</> : <><Icon name="cart" size={18} /> Import buyers from Shopify</>}
+        <button className="btn btn-primary btn-lg" onClick={importOrders} disabled={importing}>
+          {importing ? <><span className="spinner" /> Importing {imported}/{slots.length}…</> : <><Icon name="download" size={18} /> Import buyers from Shopify</>}
         </button>
         <span className="hint">Pulls every paid order for this break product. One row per spot bought.</span>
       </>
@@ -86,20 +89,20 @@ export default function RandomBreak() {
             ))}
           </select>
         </div>
-        <button className="btn btn-gold btn-lg" data-magnetic onClick={loadChecklist}><Icon name="list" size={18} /> Load checklist</button>
-        <a className="hint" href="#/checklists">Edit checklists →</a>
+        <button className="btn btn-primary btn-lg" onClick={loadChecklist}><Icon name="list" size={18} /> Load checklist</button>
+        <a className="link" href="#/checklists">Edit checklists <Icon name="arrow" size={14} /></a>
       </>
     );
   else if (step === 2)
     action = mismatch ? (
       <>
-        <div className="warn-box" role="alert"><Icon name="alert" size={16} /> {buyers.length} spots but {teams.length} teams. Every spot needs exactly one team.</div>
+        <div className="warn-box" role="alert"><Icon name="bolt" size={16} /> {buyers.length} spots but {teams.length} teams. Every spot needs exactly one team.</div>
         <button className="btn btn-sm" onClick={() => setTeams([])}>Pick another checklist</button>
       </>
     ) : (
       <>
         <ShuffleModeControl value={fixed} onChange={setFixed} />
-        <button className="btn btn-gold btn-lg" data-magnetic onClick={draw.seal}><Icon name="lock" size={18} /> Seal the draw</button>
+        <button className="btn btn-primary btn-lg" onClick={draw.seal}><Icon name="lock" size={18} /> Seal the draw</button>
         <span className="hint">Locks both lists, the shuffle setting and a secret seed.</span>
       </>
     );
@@ -108,7 +111,7 @@ export default function RandomBreak() {
       <>
         <RollProgress phase={phase} dice={draw.dice} rollId={draw.rollId} round={draw.round} total={draw.totalRounds} fixed={fixed} />
         {phase === 'sealed' && (
-          <button className="btn btn-gold btn-lg" data-magnetic onClick={draw.roll}>{fixed ? <><Icon name="shuffle" size={18} /> Start shuffling</> : <><Icon name="dice" size={18} /> Roll the dice</>}</button>
+          <button className="btn btn-primary btn-lg" onClick={draw.roll}>{fixed ? <><Icon name="shuffle" size={18} /> Start shuffling</> : <><Icon name="dice" size={18} /> Roll the dice</>}</button>
         )}
         {phase === 'sealed' && <span style={{ marginLeft: 'auto' }}><VoidButton onVoid={draw.voidDraw} /></span>}
       </>
@@ -117,18 +120,19 @@ export default function RandomBreak() {
     action = (
       <>
         <RollProgress phase={phase} dice={draw.dice} rollId={draw.rollId} round={draw.round} total={draw.totalRounds} fixed={fixed} />
-        <button className="btn btn-gold btn-lg" data-magnetic onClick={draw.reveal}><Icon name="sparkle" size={18} /> Reveal results</button>
+        <button className="btn btn-primary btn-lg" onClick={draw.reveal}><Icon name="sparkle" size={18} /> Reveal results</button>
         <span style={{ marginLeft: 'auto' }}><VoidButton onVoid={draw.voidDraw} /></span>
       </>
     );
   else
     action = (
       <>
-        <span className="chip chip-good"><Icon name="check" size={12} /> Results locked</span>
+        <span className="chip chip-good"><Icon name="check" size={13} /> Results locked</span>
         <div className="row" style={{ marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <button className="btn btn-sm" onClick={() => setView(view === 'cards' ? 'list' : 'cards')}>
-            <Icon name={view === 'cards' ? 'rows' : 'cards'} size={15} /> {view === 'cards' ? 'List view' : 'Card view'}
-          </button>
+          <div className="seg" role="group" aria-label="Result view">
+            <button className={view === 'cards' ? 'on' : ''} aria-pressed={view === 'cards'} onClick={() => setView('cards')}><Icon name="grid" size={14} /> Cards</button>
+            <button className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}><Icon name="rows" size={14} /> List</button>
+          </div>
           <button
             className="btn btn-sm"
             onClick={() => downloadCsv(`break-${brk.number}-results.csv`, [['#', 'Order', 'Buyer', 'Team'], ...pairs.map((p, i) => [String(p.n), tags[i], p.who, p.what])])}
@@ -145,26 +149,31 @@ export default function RandomBreak() {
 
   return (
     <>
-      <div className="break-head">
-        <div className="thumb"><img src={brk.image} alt="" style={{ viewTransitionName: `art-${brk.id}` }} /></div>
-        <div>
-          <div className="eyebrow">Break #{brk.number} · Random team</div>
-          <h1>{brk.title}</h1>
-          <div className="facts">
-            <span>Box <b>{kr(brk.boxPrice)}</b></span>
-            <span>Spot price <b>{kr(brk.slotPrice!)}</b></span>
-            <span>Spots <b>{brk.spots}</b></span>
-            <span>Sold <b>{brk.spots}/{brk.spots}</b></span>
-            <span>{brk.startsAt}</span>
-          </div>
-        </div>
-        <div className="bh-actions">
-          <button className="btn btn-secondary" onClick={openStreamWindow}><Icon name="external" size={16} /> Pop out stream view</button>
-        </div>
-      </div>
+      <Hero
+        image={MEDIA.heroTopps}
+        vivid
+        product
+        compact
+        badge={{ icon: 'fire', label: `Break #${brk.number}` }}
+        chips={
+          <>
+            <span className="tag"><Icon name="dice" size={13} /> Random team</span>
+            <span className="tag"><Icon name="clock" size={13} /> {brk.startsAt}</span>
+            <span className="tag">Sold out</span>
+          </>
+        }
+        title={brk.title}
+        stats={[
+          { label: 'Box', value: kr(brk.boxPrice) },
+          { label: 'Spot price', value: kr(brk.slotPrice!) },
+          { label: 'Sold', value: `${brk.spots}/${brk.spots}` },
+        ]}
+        actions={<button className="btn btn-outline" onClick={openStreamWindow}><Icon name="popout" size={17} /> Pop out stream view</button>}
+        aside={<AvatarStack names={ORDERS_394.map((o) => o.buyer)} label="buyers" />}
+      />
 
-      <div className={`workspace${phase === 'rolling' || phase === 'shuffling' ? ' ws-focus' : ''}`}>
-        <div className="card">
+      <div className="workspace">
+        <div className="card stage">
           <Steps labels={STEPS} current={step} />
           <div className="action-bar" key={step}>{action}</div>
           {phase === 'revealed' && view === 'cards' ? (

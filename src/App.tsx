@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useCinematicRoute } from './motion/useRoute.ts';
-import { installFx, watchPerformance } from './motion/fx.ts';
-import { resetDemo } from './lib/store.ts';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRoute, go } from './lib/router.ts';
+import { BREAKS } from './lib/data.ts';
+import { listDraws, openStreamWindow, resetDemo } from './lib/store.ts';
 import { useTheme } from './lib/theme.ts';
 import { PRODUCT, WORKSPACE } from './lib/workspace.ts';
+import { MEDIA } from './media.ts';
 import Icon, { type IconName } from './components/Icon.tsx';
-import Atmosphere, { type Scene } from './components/Atmosphere.tsx';
 import Dashboard from './pages/Dashboard.tsx';
 import RandomBreak from './pages/RandomBreak.tsx';
 import PytBreak from './pages/PytBreak.tsx';
@@ -15,168 +15,212 @@ import ProofPage from './pages/ProofPage.tsx';
 import ChecklistsPage from './pages/ChecklistsPage.tsx';
 import StreamView from './pages/StreamView.tsx';
 
-interface NavItem { href: string; label: string; short: string; icon: IconName; match: (s: string, id?: string) => boolean }
+interface Target { href: string; label: string; meta: string; icon: IconName }
 
-// Every item points at a route that already exists; grouping is presentation only.
-const NAV: { group: string; items: NavItem[] }[] = [
-  { group: 'Arena', items: [{ href: '#/', label: 'Dashboard', short: 'Home', icon: 'home', match: (s) => s === '' }] },
-  {
-    group: 'Breaks',
-    items: [
-      { href: '#/break/394', label: 'Team draw · #394', short: 'Draw', icon: 'dice', match: (s, id) => s === 'break' && id === '394' },
-      { href: '#/break/403', label: 'Pick your team · #403', short: 'Board', icon: 'grid', match: (s, id) => s === 'break' && id === '403' },
-    ],
-  },
-  {
-    group: 'Giveaways',
-    items: [
-      { href: '#/wheel', label: 'Wheel of fortune', short: 'Wheel', icon: 'wheel', match: (s) => s === 'wheel' },
-      { href: '#/duck', label: 'Duck race', short: 'Race', icon: 'duck', match: (s) => s === 'duck' },
-    ],
-  },
-  {
-    group: 'Vault',
-    items: [
-      { href: '#/checklists', label: 'Checklists', short: 'Lists', icon: 'list', match: (s) => s === 'checklists' },
-      { href: '#/proofs', label: 'Fairness proofs', short: 'Proofs', icon: 'shield', match: (s) => s === 'proofs' || s === 'proof' },
-    ],
-  },
-];
-const ALL = NAV.flatMap((g) => g.items);
+/** Everything the search box can jump to: every screen plus every saved draw. */
+function searchTargets(): Target[] {
+  const screens: Target[] = [
+    { href: '#/', label: 'Dashboard', meta: 'Overview', icon: 'home' },
+    ...BREAKS.map((b) => ({
+      href: `#/break/${b.id}`,
+      label: `Break #${b.number} · ${b.title}`,
+      meta: b.format === 'random' ? 'Random team' : 'Pick your team',
+      icon: (b.format === 'random' ? 'dice' : 'ticket') as IconName,
+    })),
+    { href: '#/wheel', label: 'Wheel of fortune', meta: 'Giveaway', icon: 'wheel' },
+    { href: '#/duck', label: 'Duck race', meta: 'Giveaway', icon: 'duck' },
+    { href: '#/checklists', label: 'Box checklists', meta: 'Library', icon: 'list' },
+    { href: '#/proofs', label: 'Fairness proofs', meta: 'Public', icon: 'shield' },
+  ];
+  const draws: Target[] = listDraws().map((d) => ({ href: `#/proof/${d.id}`, label: d.title, meta: d.id, icon: 'seal' }));
+  return [...screens, ...draws];
+}
 
-const TITLES: Record<string, string> = {
-  '': 'The Royal Arena', break: 'Break', wheel: 'Wheel of fortune', duck: 'Duck race', checklists: 'Checklists', proofs: 'Fairness proofs', proof: 'Fairness proof',
-};
-const SCENES: Record<string, Scene> = { '': 'royal', break: 'draft', wheel: 'wheel', duck: 'aqua', proofs: 'crystal', proof: 'crystal', checklists: 'vault' };
+function Search() {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
 
-/** Highlight that glides to the active item instead of jumping. */
-function useIndicator(active: number, deps: unknown[]) {
-  const nav = useRef<HTMLElement>(null);
-  const [box, setBox] = useState<{ top: number; left: number; w: number; h: number } | null>(null);
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = nav.current?.querySelectorAll<HTMLElement>('.nv-item')[active];
-      setBox(el ? { top: el.offsetTop, left: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight } : null);
+  // "/" focuses the search from anywhere outside a form field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) {
+        e.preventDefault();
+        input.current?.focus();
+      }
     };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [active, ...deps]);
-  return { nav, box };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const results = useMemo(() => {
+    const all = searchTargets();
+    const s = q.trim().toLowerCase();
+    return (s ? all.filter((t) => `${t.label} ${t.meta}`.toLowerCase().includes(s)) : all).slice(0, 8);
+    // Re-read the saved draws each time the box opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, open]);
+
+  const pick = (href: string) => {
+    go(href.slice(1));
+    setQ('');
+    setOpen(false);
+    input.current?.blur();
+  };
+
+  return (
+    <div className="search">
+      <Icon name="search" size={17} />
+      <input
+        ref={input}
+        type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls="search-results"
+        aria-label="Search breaks, giveaways and proofs"
+        placeholder="Search breaks, giveaways or proofs…"
+        value={q}
+        onFocus={() => { setOpen(true); setActive(0); }}
+        onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+        onChange={(e) => { setQ(e.target.value); setActive(0); }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => Math.min(i + 1, results.length - 1)); }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
+          if (e.key === 'Enter' && results[active]) pick(results[active].href);
+          if (e.key === 'Escape') input.current?.blur();
+        }}
+      />
+      {open && (
+        <div className="search-pop" id="search-results" role="listbox">
+          {results.length === 0 && <div className="search-empty">Nothing matches “{q}”</div>}
+          {results.map((r, i) => (
+            <button
+              key={r.href}
+              role="option"
+              aria-selected={i === active}
+              className={i === active ? 'on' : ''}
+              onMouseEnter={() => setActive(i)}
+              onMouseDown={(e) => { e.preventDefault(); pick(r.href); }}
+            >
+              <Icon name={r.icon} size={17} />
+              <span className="st">{r.label}</span>
+              <span className="sm">{r.meta}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function App() {
-  const [section = '', id] = useCinematicRoute();
+  const [section = '', id] = useRoute();
+  const [drawer, setDrawer] = useState(false);
   const { theme, toggle } = useTheme();
-  // Presentation-only shell state (not persisted, never touches draw data).
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => { installFx(); watchPerformance(); }, []);
+  useEffect(() => setDrawer(false), [section, id]);
 
-  const active = ALL.findIndex((n) => n.match(section, id));
-  const rail = useIndicator(active, [collapsed]);
-  const dock = useIndicator(active, []);
-
+  // The pop-out stream window renders on its own, without the portal shell.
   if (section === 'stream') return <StreamView />;
 
-  let page;
-  if (section === 'break' && id === '394') page = <RandomBreak />;
-  else if (section === 'break' && id === '403') page = <PytBreak />;
+  const brk = section === 'break' ? BREAKS.find((b) => b.id === id) : undefined;
+  let page: ReactNode;
+  if (brk?.id === '394') page = <RandomBreak />;
+  else if (brk?.id === '403') page = <PytBreak />;
   else if (section === 'wheel') page = <WheelPage />;
   else if (section === 'duck') page = <DuckRacePage />;
   else if (section === 'proofs' || section === 'proof') page = <ProofPage id={id} />;
   else if (section === 'checklists') page = <ChecklistsPage />;
   else page = <Dashboard />;
 
-  const crumb = section === 'break' ? `Break #${id}` : section === 'proof' && id ? id : null;
+  const draws = listDraws().length;
+  const item = (href: string, label: string, icon: IconName, active: boolean, extra?: ReactNode) => (
+    <a key={href} href={href} className={`nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+      <Icon name={icon} size={18} weight={active ? 'fill' : 'regular'} />
+      <span>{label}</span>
+      {extra}
+    </a>
+  );
 
   return (
-    <div className={`shell${collapsed ? ' is-collapsed' : ''}`}>
-      <Atmosphere scene={SCENES[section] ?? 'royal'} />
+    <div className={`frame${drawer ? ' drawer-open' : ''}`}>
+      <div className="ambient" aria-hidden="true"><i /><i /><i /></div>
 
-      <aside className="rail" aria-label="Main navigation">
-        <a href="#/" className="rail-brand" aria-label={`${WORKSPACE.name} ${PRODUCT} home`}>
-          <img className="logo-full" src={WORKSPACE.logoFull} alt={WORKSPACE.name} />
-          <img className="logo-mark" src={WORKSPACE.logoMark} alt="" />
-          <span className="rail-product">{PRODUCT}</span>
-        </a>
-        <nav className="rail-nav" ref={rail.nav}>
-          {rail.box && <span className="nv-glow" style={{ transform: `translate(${rail.box.left}px, ${rail.box.top}px)`, width: rail.box.w, height: rail.box.h }} aria-hidden="true" />}
-          {NAV.map((g) => (
-            <div key={g.group} className="nv-group">
-              <div className="nv-label">{g.group}</div>
-              {g.items.map((n) => {
-                const on = n.match(section, id);
-                return (
-                  <a key={n.href} href={n.href} className={`nv-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} data-tip={n.label}>
-                    <span className="nv-ic"><Icon name={n.icon} size={20} /></span>
-                    <span className="nv-text">{n.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
-        <div className="rail-foot">
-          <span className="pill pill-quiet rail-sync" title="Shopify connection is simulated in this prototype">
-            <span className="dot" /> <span className="nv-text">Shopify · {WORKSPACE.domain}</span>
-          </span>
-          <button className="icon-btn" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={!collapsed}>
-            <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} />
+      <aside className="sidebar" aria-label="Main navigation">
+        <div className="sb-top">
+          <a href="#/" className="brand" aria-label={`${PRODUCT} home`}>
+            <span className="brand-mark"><img src={WORKSPACE.logoMark} alt="" /></span>
+            <b>{PRODUCT}</b>
+          </a>
+          <button className="icon-btn ghost sb-close" aria-label="Close menu" onClick={() => setDrawer(false)}>
+            <Icon name="close" size={18} />
           </button>
         </div>
+        <nav className="sb-nav">
+          <div className="sb-group">
+            {item('#/', 'Dashboard', 'home', section === '')}
+            {BREAKS.map((b) =>
+              item(`#/break/${b.id}`, `Break #${b.number}`, b.format === 'random' ? 'dice' : 'ticket', brk?.id === b.id,
+                <em className="nav-meta">{b.startsAt.replace('Tonight ', '')}</em>),
+            )}
+          </div>
+          <div className="sb-group">
+            {item('#/wheel', 'Wheel of fortune', 'wheel', section === 'wheel')}
+            {item('#/duck', 'Duck race', 'duck', section === 'duck')}
+          </div>
+          <div className="sb-group">
+            {item('#/checklists', 'Box checklists', 'list', section === 'checklists')}
+            {item('#/proofs', 'Fairness proofs', 'shield', section === 'proofs' || section === 'proof',
+              draws > 0 ? <em className="nav-count">{draws}</em> : null)}
+          </div>
+          <div className="sb-group">
+            <button className="nav-item" onClick={openStreamWindow}>
+              <Icon name="live" size={18} />
+              <span>Stream view</span>
+            </button>
+          </div>
+        </nav>
+        <button
+          className="nav-item sb-reset"
+          onClick={() => { if (confirm('Reset the demo? All draws and proofs on this device are cleared.')) resetDemo(); }}
+        >
+          <Icon name="reset" size={18} />
+          <span>Reset demo</span>
+        </button>
       </aside>
+      <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
 
       <div className="main">
         <header className="topbar">
-          <a href="#/" className="tb-mark" aria-label="Home"><img src={WORKSPACE.logoMark} alt="" /></a>
-          <div className="tb-title">
-            <span className="tb-ws">{WORKSPACE.name}</span>
-            <Icon name="chevronRight" size={14} />
-            <span className={crumb ? 'tb-dim' : ''}>{TITLES[section] ?? 'Dashboard'}</span>
-            {crumb && (<><Icon name="chevronRight" size={14} /><span className="mono-inline">{crumb}</span></>)}
-          </div>
-          <div className="tb-right">
+          <button className="icon-btn ghost menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}>
+            <Icon name="menu" size={20} />
+          </button>
+          <Search />
+          <div className="topbar-right">
             <button
-              className="theme-toggle"
-              role="switch"
-              aria-checked={theme === 'dark'}
-              aria-label="Dark mode"
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="icon-btn"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
               onClick={toggle}
             >
-              <span className="knob"><Icon name={theme === 'dark' ? 'moon' : 'sun'} size={14} /></span>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
             </button>
-            <button
-              className="btn btn-sm btn-ghost"
-              title="Clear all draws and start the demo from scratch"
-              onClick={() => {
-                if (confirm('Reset the demo? All draws and proofs on this device are cleared.')) resetDemo();
-              }}
-            >
-              <Icon name="reset" size={16} /> <span className="hide-sm">Reset demo</span>
+            <button className="icon-btn" aria-label="Open stream view" title="Stream view" onClick={openStreamWindow}>
+              <Icon name="live" size={18} />
             </button>
-            <span className="avatar" title={WORKSPACE.host.name}>{WORKSPACE.host.initials}</span>
+            <span className="avatar" title={`${WORKSPACE.name} host · Shopify connected (simulated)`}>
+              <img src={MEDIA.avatar} alt={`${WORKSPACE.name} host`} />
+            </span>
           </div>
         </header>
         <main className="page" key={`${section}/${id ?? ''}`}>{page}</main>
         <footer className="app-footer">
-          <span><b>{PRODUCT}</b> · Workspace {WORKSPACE.name}</span>
-          <span>Prototype · sample buyers are invented · Shopify connection simulated</span>
+          <span>{PRODUCT} · {WORKSPACE.domain} · Shopify connection simulated</span>
+          <span>Prototype · sample buyers are invented</span>
+          <span className="powered">Powered by <b>Kilowott</b></span>
         </footer>
       </div>
-
-      <nav className="dock" aria-label="Quick navigation" ref={dock.nav}>
-        {dock.box && <span className="nv-glow" style={{ transform: `translate(${dock.box.left}px, ${dock.box.top}px)`, width: dock.box.w, height: dock.box.h }} aria-hidden="true" />}
-        {ALL.map((n) => {
-          const on = n.match(section, id);
-          return (
-            <a key={n.href} href={n.href} className={`nv-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined} aria-label={n.label}>
-              <Icon name={n.icon} size={20} />
-              <span>{n.short}</span>
-            </a>
-          );
-        })}
-      </nav>
     </div>
   );
 }

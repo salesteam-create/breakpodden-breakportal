@@ -66,13 +66,13 @@ interface Props {
 
 export default function DuckRace({ ducks, order, duration, startedAt, height = 520, fontScale = 1, board = true }: Props) {
   const [now, setNow] = useState(Date.now());
-  const leaderRef = useRef<string | null>(null);
+  const leader = useRef<string | null>(null);
   const [callout, setCallout] = useState<{ text: string; at: number } | null>(null);
-  const total = ducks.length;
+  const count = ducks.length;
   const endAt = startedAt === null ? null : startedAt + duration * 1000;
 
   useEffect(() => {
-    leaderRef.current = null;
+    leader.current = null;
     setCallout(null);
     if (startedAt === null) return;
     let raf = 0;
@@ -84,68 +84,65 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
     return () => cancelAnimationFrame(raf);
   }, [startedAt, duration]);
 
-  const laneH = Math.max(16, Math.min(48, height / Math.max(total, 1)));
+  const laneH = Math.max(16, Math.min(48, height / Math.max(count, 1)));
   const elapsed = startedAt === null ? 0 : Math.max(0, now - startedAt) / 1000;
   const countdown = startedAt !== null && now < startedAt ? Math.ceil((startedAt - now) / 1000) : null;
-  const showGo = startedAt !== null && now >= startedAt && now < startedAt + 700;
+  const go = startedAt !== null && now >= startedAt && now < startedAt + 700;
   const rankOf = new Map(order.map((d, i) => [d, i]));
   const racing = startedAt !== null && now >= startedAt && endAt !== null && now < endAt + 400;
-  const winnerIn = startedAt !== null && elapsed >= finishTime(0, total, duration);
-  const finished = endAt !== null && now >= endAt + 400;
+  const won = startedAt !== null && elapsed >= finishTime(0, count, duration);
+  const final = endAt !== null && now >= endAt + 400;
 
-  // Positions this frame; finished ducks rank by their sealed finishing order.
-  const pos = ducks.map((d, lane) => {
+  const rows = ducks.map((d, lane) => {
     const rank = rankOf.get(d) ?? 0;
-    const x = startedAt === null ? 0 : duckProgress(rank, total, elapsed, duration, d);
-    const done = startedAt !== null && elapsed >= finishTime(rank, total, duration);
-    return { d, lane, rank, x, done, key: done ? 2 + (total - rank) / total : x };
+    const x = startedAt === null ? 0 : duckProgress(rank, count, elapsed, duration, d);
+    const done = startedAt !== null && elapsed >= finishTime(rank, count, duration);
+    return { d, lane, rank, x, done, key: done ? 2 + (count - rank) / count : x };
   });
-  const standings = [...pos].sort((a, b) => b.key - a.key);
+  const standings = [...rows].sort((a, b) => b.key - a.key);
+  const lead = standings[0]?.d ?? null;
 
-  // Announce lead changes while racing (not before the first second, not after the winner is in).
-  const leader = standings[0]?.d ?? null;
+  // Commentary: announce lead changes while the race is on.
   useEffect(() => {
-    if (!racing || winnerIn || elapsed < 1) {
-      if (racing) leaderRef.current = leader;
+    if (!racing || won || elapsed < 1) {
+      if (racing) leader.current = lead;
       return;
     }
-    if (leader && leader !== leaderRef.current) {
-      if (leaderRef.current !== null) setCallout({ text: `${leader} takes the lead`, at: Date.now() });
-      leaderRef.current = leader;
+    if (lead && lead !== leader.current) {
+      if (leader.current !== null) setCallout({ text: `${lead} takes the lead`, at: Date.now() });
+      leader.current = lead;
     }
-  }, [leader, racing, winnerIn, elapsed]);
-  const showCallout = callout && now - callout.at < 1500 && !winnerIn;
+  }, [lead, racing, won, elapsed]);
+  const showCallout = callout && now - callout.at < 1500 && !won;
+  const along = (x: number) => `calc(var(--track-start) + ${x} * (100% - var(--track-start) - var(--track-end)))`;
 
   return (
     <div className={`race${board ? ' with-board' : ''}`}>
-      <div className="pond" style={{ height: laneH * total + 34 }}>
+      <div className="pond" style={{ height: laneH * count + 34 }}>
         <div className="water" />
         <div className="pond-head">
-          <span>Start</span>
-          <span>25 m</span>
-          <span>50 m</span>
-          <span>75 m</span>
-          <span className="gold">Finish</span>
+          <span>Start</span><span>25 m</span><span>50 m</span><span>75 m</span><span className="gold">Finish</span>
         </div>
         <div className="lanes">
           <div className="startline" />
-          {[25, 50, 75].map((m) => <div key={m} className="marker" style={{ left: `calc(var(--track-start) + ${m / 100} * (100% - var(--track-start) - var(--track-end)))` }} />)}
+          {[25, 50, 75].map((m) => <div key={m} className="marker" style={{ left: along(m / 100) }} />)}
           <div className="finishline"><span>FINISH</span></div>
-          {pos.map(({ d, lane, rank, x, done }) => {
-            const isWinner = winnerIn && rank === 0;
-            const moving = racing && !done;
+          {rows.map(({ d, lane, rank, x, done }) => {
+            const champ = won && rank === 0;
+            const swimming = racing && !done;
             return (
               <div key={d} className="lane" style={{ height: laneH }}>
+                <span className="lane-plate" style={{ fontSize: Math.max(8, Math.min(11, laneH * 0.3)) * fontScale }}>{String(lane + 1).padStart(2, '0')}</span>
                 <div
-                  className={`duck${moving ? ' swimming' : ''}${isWinner ? ' champ' : ''}`}
-                  style={{ left: `calc(var(--track-start) + ${x} * (100% - var(--track-start) - var(--track-end)))`, '--bob': `${(lane % 7) * 0.11}s` } as CSSProperties}
+                  className={`duck${swimming ? ' swimming' : ''}${champ ? ' champ' : ''}`}
+                  style={{ left: along(x), '--bob': `${(lane % 7) * 0.11}s` } as CSSProperties}
                 >
                   <span className="label" style={{ fontSize: Math.max(9, Math.min(12.5, laneH * 0.36)) * fontScale }}>
                     {done && rank < 3 ? `${rank + 1}. ` : ''}{d}
                   </span>
                   <span className="duck-body">
-                    {moving && <i className="wake" />}
-                    <DuckIcon size={laneH * 0.82} gold={isWinner} num={lane + 1} />
+                    {swimming && <i className="wake" />}
+                    <DuckIcon size={laneH * 0.82} gold={champ} />
                   </span>
                 </div>
               </div>
@@ -153,17 +150,11 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
           })}
         </div>
         {countdown !== null && (
-          <div className="race-overlay">
-            <span key={countdown} className="count" style={{ fontSize: 130 * fontScale }}>{countdown}</span>
-          </div>
+          <div className="race-overlay"><span key={countdown} className="count" style={{ fontSize: 130 * fontScale }}>{countdown}</span></div>
         )}
-        {showGo && (
-          <div className="race-overlay clear">
-            <span className="count go" style={{ fontSize: 120 * fontScale }}>GO!</span>
-          </div>
-        )}
+        {go && <div className="race-overlay clear"><span className="count go" style={{ fontSize: 120 * fontScale }}>GO!</span></div>}
         {showCallout && <div key={callout!.at} className="callout">{callout!.text}</div>}
-        {winnerIn && (
+        {won && (
           <>
             <div className="photo-flash" />
             <div className="winner-ribbon" style={{ fontSize: 15 * fontScale }}>
@@ -178,24 +169,20 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
           </>
         )}
       </div>
-
       {board && (
         <div className="standings">
           <div className="standings-head">
-            <span className="eyebrow">{finished ? 'Final' : startedAt !== null ? 'Live standings' : 'Line-up'}</span>
-            <span className="mono dim">{total} ducks</span>
+            <span className="eyebrow">{final ? 'Final' : startedAt !== null ? 'Live standings' : 'Line-up'}</span>
+            <span className="mono dim">{count} ducks</span>
           </div>
-          {(startedAt === null ? pos.slice(0, 6) : standings.slice(0, 6)).map((p, i) => (
-            <div key={p.d} className={`standing${i === 0 && startedAt !== null ? ' lead' : ''}`}>
-              <span className={`place${finished && i < 3 ? ` m${i + 1}` : ''}`}>{i + 1}</span>
-              <span className="who">
-                <b>{p.d}</b>
-                <span className="bar"><i style={{ width: `${Math.round(p.x * 100)}%` }} /></span>
-              </span>
-              <span className="lane-no">#{p.lane + 1}</span>
+          {(startedAt === null ? rows.slice(0, 6) : standings.slice(0, 6)).map((r, i) => (
+            <div key={r.d} className={`standing${i === 0 && startedAt !== null ? ' lead' : ''}`}>
+              <span className={`place${final && i < 3 ? ` m${i + 1}` : ''}`}>{i + 1}</span>
+              <span className="who"><b>{r.d}</b><span className="bar"><i style={{ width: `${Math.round(r.x * 100)}%` }} /></span></span>
+              <span className="lane-no">#{r.lane + 1}</span>
             </div>
           ))}
-          {startedAt === null && total > 6 && <div className="dim" style={{ fontSize: 12.5, padding: '6px 2px' }}>+ {total - 6} more ducks</div>}
+          {startedAt === null && count > 6 && <div className="dim" style={{ fontSize: 12.5, padding: '6px 2px' }}>+ {count - 6} more ducks</div>}
         </div>
       )}
     </div>

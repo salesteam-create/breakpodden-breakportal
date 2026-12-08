@@ -6,16 +6,29 @@ import ShuffleBoard from '../components/ShuffleBoard.tsx';
 import { FairnessPanel, LogPanel, RevealGrid, Steps, VoidedPanel } from '../components/Panels.tsx';
 import { RollProgress, ShuffleModeControl, VoidButton } from '../components/DrawControls.tsx';
 import Icon from '../components/Icon.tsx';
+import Hero from '../components/Hero.tsx';
+import { AvatarStack } from '../components/Media.tsx';
+import { MEDIA } from '../media.ts';
 
 const brk = BREAKS.find((b) => b.id === '403')!;
 const STEPS = ['Open spots', 'Seal draw', 'Roll and shuffle', 'Reveal winners', 'Assign teams'];
 type Assign = 'draw' | 'choose';
+type Kind = 'sold' | 'open' | 'filler';
+const slotKind = (s: Slot): Kind => (s.owner ? (s.viaFiller ? 'filler' : 'sold') : 'open');
+const LEGEND: { kind: Kind; label: string }[] = [
+  { kind: 'sold', label: 'Sold' },
+  { kind: 'open', label: 'Open' },
+  { kind: 'filler', label: 'Won via filler' },
+];
+/** Allow long split names ("Czechia/Slovakia/Serbia") to wrap after each slash. */
+const breakable = (t: string) => t.replace(/\//g, '/\u200B');
 
 export default function PytBreak() {
   const [slots, setSlots] = useState<Slot[]>(initialPytSlots);
   const [mode, setMode] = useState<'board' | 'filler'>('board');
   const [assign, setAssign] = useState<Assign>('draw');
   const [fixed, setFixed] = useState<number | undefined>(undefined);
+  const [filter, setFilter] = useState<Kind | null>(null);
   const [picks, setPicks] = useState<{ entry: string; team: string }[]>([]);
   const entries = useMemo(fillerEntries, []);
   const openTeams = useMemo(() => initialPytSlots().filter((s) => !s.owner).map((s) => s.team), []);
@@ -74,42 +87,75 @@ export default function PytBreak() {
   const step = phase === 'ready' ? 1 : phase === 'shuffled' ? 3 : phase === 'revealed' ? (done ? 5 : 4) : 2;
   const takenTeams = new Set(picks.map((p) => p.team));
 
+  const pct = Math.round((sold / slots.length) * 100);
   return (
     <>
-      <div className="break-head">
-        <div className="thumb"><img src={brk.image} alt="" style={{ viewTransitionName: `art-${brk.id}` }} /></div>
-        <div>
-          <div className="eyebrow">Break #{brk.number} · Pick your team</div>
-          <h1>{brk.title}</h1>
-          <div className="facts">
-            <span>Box <b>{kr(brk.boxPrice)}</b></span>
-            <span>Teams and player splits <b>{slots.length}</b></span>
-            <span>Sold <b>{sold}/{slots.length}</b></span>
-            <span>{brk.startsAt}</span>
+      <Hero
+        image={MEDIA.heroFutera}
+        vivid
+        product
+        compact
+        badge={{ icon: 'bolt', label: `Break #${brk.number}` }}
+        chips={
+          <>
+            <span className="tag"><Icon name="ticket" size={13} /> Pick your team</span>
+            <span className="tag"><Icon name="clock" size={13} /> {brk.startsAt}</span>
+            <span className="tag">{pct}% sold</span>
+          </>
+        }
+        title={brk.title}
+        stats={[
+          { label: 'Box', value: kr(brk.boxPrice) },
+          { label: 'Teams and splits', value: slots.length },
+          { label: 'Sold', value: `${sold}/${slots.length}` },
+        ]}
+        actions={<button className="btn btn-outline" onClick={openStreamWindow}><Icon name="popout" size={17} /> Pop out stream view</button>}
+        aside={<AvatarStack names={slots.filter((s) => s.owner).map((s) => s.owner!)} label="team owners" />}
+        tabs={
+          <div className="tabs" role="tablist" aria-label="Break view">
+            <button role="tab" aria-selected={mode === 'board'} className={mode === 'board' ? 'on' : ''} onClick={() => setMode('board')}>
+              <Icon name="grid" size={16} /> Team board
+            </button>
+            <button role="tab" aria-selected={mode === 'filler'} className={mode === 'filler' ? 'on' : ''} onClick={() => setMode('filler')}>
+              <Icon name="ticket" size={16} /> Filler draw {done && <Icon name="check" size={14} />}
+            </button>
           </div>
-        </div>
-        <div className="bh-actions">
-          <div className="seg" role="group" aria-label="View">
-            <button className={mode === 'board' ? 'on' : ''} aria-pressed={mode === 'board'} onClick={() => setMode('board')}><Icon name="grid" size={15} /> Team board</button>
-            <button className={mode === 'filler' ? 'on' : ''} aria-pressed={mode === 'filler'} onClick={() => setMode('filler')}><Icon name="ticket" size={15} /> Filler draw</button>
-          </div>
-          <button className="btn btn-secondary" onClick={openStreamWindow}><Icon name="external" size={16} /> Pop out stream view</button>
-        </div>
-      </div>
+        }
+      />
 
       {mode === 'board' ? (
         <div className="workspace">
           <div className="card">
             <div className="card-head">
-              <h3>Team board</h3>
-              <span className="dim" style={{ fontSize: 13 }}>Prices and splits from breakpodden.com</span>
+              <div>
+                <h3>Team board</h3>
+                <span className="muted sm">Prices and splits from breakpodden.com</span>
+              </div>
+              <div className="legend" role="group" aria-label="Filter teams">
+                {LEGEND.map((l) => {
+                  const n = slots.filter((s) => slotKind(s) === l.kind).length;
+                  return (
+                    <button
+                      key={l.kind}
+                      className={filter === l.kind ? 'on' : ''}
+                      aria-pressed={filter === l.kind}
+                      disabled={n === 0}
+                      title={n === 0 ? `No teams ${l.label.toLowerCase()} yet` : `Show only ${l.label.toLowerCase()} teams`}
+                      onClick={() => setFilter(filter === l.kind ? null : l.kind)}
+                    >
+                      <i className={`lg-${l.kind}`} /> {l.label} <em>{n}</em>
+                    </button>
+                  );
+                })}
+                {filter && <button className="lg-clear" onClick={() => setFilter(null)}>Show all</button>}
+              </div>
             </div>
             <div className="team-grid">
-              {slots.map((s) => (
-                <div key={s.team} className={`tile${s.owner ? (s.viaFiller ? ' filled' : '') : ' open'}`} data-tilt="soft">
-                  <span className="t">{s.team}</span>
+              {slots.filter((s) => !filter || slotKind(s) === filter).map((s) => (
+                <div key={s.team} className={`tile${s.owner ? (s.viaFiller ? ' filled' : '') : ' open'}`}>
+                  <span className="t">{breakable(s.team)}</span>
                   <span className="o">
-                    <span>{s.owner ? (s.viaFiller ? `★ ${s.owner}` : s.owner) : 'Open'}</span>
+                    <span>{s.owner ? (s.viaFiller ? <><Icon name="trophy" size={12} /> {s.owner}</> : s.owner) : 'Open'}</span>
                     <span>{kr(s.price)}</span>
                   </span>
                 </div>
@@ -118,11 +164,11 @@ export default function PytBreak() {
           </div>
           <div className="side">
             <div className="card card-pad stack">
-              <div className="spread"><h3>Sales</h3><span className="chip chip-gold">{Math.round((sold / slots.length) * 100)}% sold</span></div>
-              <div className="progress"><div style={{ width: `${(sold / slots.length) * 100}%` }} /></div>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Sold value</span><b style={{ color: 'var(--text-primary)' }}>{kr(soldValue)}</b></div>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Open teams</span><b style={{ color: 'var(--text-primary)' }}>{slots.length - sold}</b></div>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Value before fillers</span><b style={{ color: 'var(--text-primary)' }}>{kr(openValue)} open</b></div>
+              <div className="spread"><h3>Sales</h3><span className="chip chip-gold">{pct}% sold</span></div>
+              <div className="progress"><span style={{ width: `${(sold / slots.length) * 100}%` }} /></div>
+              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Sold value</span><b className="strong">{kr(soldValue)}</b></div>
+              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Open teams</span><b className="strong">{slots.length - sold}</b></div>
+              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Value before fillers</span><b className="strong">{kr(openValue)} open</b></div>
             </div>
             <div className="card card-pad stack">
               <h3>Fillers</h3>
@@ -130,17 +176,17 @@ export default function PytBreak() {
                 The top teams rarely sell. Fillers sell the remaining {kr(openValue)} as cheap entries. A seeded draw decides
                 which {openTeams.length} entries win the open teams.
               </p>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Entry price</span><b style={{ color: 'var(--text-primary)' }}>{kr(FILLER_PRICE)}</b></div>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Entries sold</span><b style={{ color: 'var(--text-primary)' }}>{entries.length} ({kr(entries.length * FILLER_PRICE)})</b></div>
-              <button className="btn btn-gold" onClick={() => setMode('filler')} disabled={done}>
-                {done ? 'Filler draw done' : 'Start filler draw'}
+              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Entry price</span><b className="strong">{kr(FILLER_PRICE)}</b></div>
+              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Entries sold</span><b className="strong">{entries.length} ({kr(entries.length * FILLER_PRICE)})</b></div>
+              <button className="btn btn-primary btn-block" onClick={() => setMode('filler')} disabled={done}>
+                {done ? <><Icon name="check" size={16} /> Filler draw done</> : <>Start filler draw <Icon name="arrow" size={16} /></>}
               </button>
             </div>
           </div>
         </div>
       ) : (
-        <div className={`workspace${phase === 'rolling' || phase === 'shuffling' ? ' ws-focus' : ''}`}>
-          <div className="card">
+        <div className="workspace">
+          <div className="card stage">
             <Steps labels={STEPS} current={step} />
             <div className="action-bar" key={`${phase}-${picking}-${done}`} style={{ flexWrap: 'wrap' }}>
               {phase === 'ready' && (
@@ -152,7 +198,7 @@ export default function PytBreak() {
                     </div>
                     <ShuffleModeControl value={fixed} onChange={setFixed} />
                   </div>
-                  <button className="btn btn-gold btn-lg" data-magnetic onClick={draw.seal}><Icon name="lock" size={18} /> Seal the filler draw</button>
+                  <button className="btn btn-primary btn-lg" onClick={draw.seal}><Icon name="lock" size={18} /> Seal the filler draw</button>
                   <span className="hint" style={{ maxWidth: 320 }}>
                     {assign === 'draw'
                       ? `Top ${openTeams.length} entries are paired with the open teams in list order.`
@@ -165,7 +211,7 @@ export default function PytBreak() {
                   <RollProgress phase={phase} dice={draw.dice} rollId={draw.rollId} round={draw.round} total={draw.totalRounds} fixed={fixed} />
                   {phase === 'sealed' && (
                     <>
-                      <button className="btn btn-gold btn-lg" data-magnetic onClick={draw.roll}>{fixed ? <><Icon name="shuffle" size={18} /> Start shuffling</> : <><Icon name="dice" size={18} /> Roll the dice</>}</button>
+                      <button className="btn btn-primary btn-lg" onClick={draw.roll}>{fixed ? <><Icon name="shuffle" size={18} /> Start shuffling</> : <><Icon name="dice" size={18} /> Roll the dice</>}</button>
                       <span style={{ marginLeft: 'auto' }}><VoidButton onVoid={voidDraw} /></span>
                     </>
                   )}
@@ -174,7 +220,7 @@ export default function PytBreak() {
               {phase === 'shuffled' && (
                 <>
                   <RollProgress phase={phase} dice={draw.dice} rollId={draw.rollId} round={draw.round} total={draw.totalRounds} fixed={fixed} />
-                  <button className="btn btn-gold btn-lg" data-magnetic onClick={reveal}><Icon name="sparkle" size={18} /> Reveal winners</button>
+                  <button className="btn btn-primary btn-lg" onClick={reveal}><Icon name="sparkle" size={18} /> Reveal winners</button>
                   <span style={{ marginLeft: 'auto' }}><VoidButton onVoid={voidDraw} /></span>
                 </>
               )}
@@ -188,11 +234,11 @@ export default function PytBreak() {
               )}
               {done && (
                 <>
-                  <span className="chip chip-good"><Icon name="check" size={12} /> {openTeams.length} filler winners assigned</span>
+                  <span className="chip chip-good">{openTeams.length} filler winners assigned</span>
                   <span className="hint">All {slots.length} teams are owned. The break can start.</span>
                   <div className="row" style={{ marginLeft: 'auto' }}>
                     <VoidButton onVoid={voidDraw} />
-                    <button className="btn btn-sm" onClick={() => setMode('board')}>View team board <Icon name="arrowRight" size={14} /></button>
+                    <button className="btn btn-sm" onClick={() => setMode('board')}>View team board <Icon name="arrow" size={14} /></button>
                   </div>
                 </>
               )}
@@ -215,7 +261,7 @@ export default function PytBreak() {
                   <div className="pick-grid">
                     {openTeams.map((t) => (
                       <button key={t} className={`tile open pick-tile${takenTeams.has(t) ? ' taken' : ''}`} disabled={takenTeams.has(t)} onClick={() => pick(t)}>
-                        <span className="t">{t}</span>
+                        <span className="t">{breakable(t)}</span>
                         <span className="o"><span>{takenTeams.has(t) ? entryBuyer(picks.find((p) => p.team === t)!.entry) : 'Pick'}</span><span>{kr(priceOf(t))}</span></span>
                       </button>
                     ))}

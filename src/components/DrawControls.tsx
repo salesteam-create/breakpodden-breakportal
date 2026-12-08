@@ -7,8 +7,8 @@ import type { Phase } from '../lib/useShuffleDraw.ts';
 export function ShuffleModeControl({ value, onChange }: { value: number | undefined; onChange: (v: number | undefined) => void }) {
   return (
     <div className="seg" role="group" aria-label="Shuffle count">
-      <button className={value === undefined ? 'on' : ''} onClick={() => onChange(undefined)}><Icon name="dice" size={15} /> Dice</button>
-      <button className={value !== undefined ? 'on' : ''} onClick={() => onChange(value ?? 7)}><Icon name="hash" size={15} /> Fixed</button>
+      <button className={value === undefined ? 'on' : ''} onClick={() => onChange(undefined)}><Icon name="dice" size={14} /> Dice</button>
+      <button className={value !== undefined ? 'on' : ''} onClick={() => onChange(value ?? 7)}><Icon name="shuffle" size={14} /> Fixed</button>
       {value !== undefined && (
         <input
           type="number"
@@ -32,23 +32,16 @@ export function RollProgress({
       {Array.from({ length: total }, (_, i) => <span key={i} className={i < round ? 'on' : ''} />)}
     </div>
   );
-  const pad = (n: number) => String(n).padStart(2, '0');
   return (
     <>
       {fixed ? (
         <div className="dice-total">{fixed}<small>fixed shuffles</small></div>
       ) : (
-        <div className={`dice-stage${phase === 'rolling' ? ' is-live' : ''}${phase === 'shuffling' ? ' is-settled' : ''}`}>
-          <Dice values={dice} rollId={rollId} showTotal={phase === 'shuffling' || phase === 'shuffled' || phase === 'revealed'} />
-        </div>
+        <Dice values={dice} rollId={rollId} showTotal={phase === 'shuffling' || phase === 'shuffled' || phase === 'revealed'} />
       )}
       {(phase === 'rolling' || phase === 'shuffling') && (
-        <div className="round" aria-live="polite">
-          {phase === 'rolling' ? (
-            <span className="round-count">Rolling<small>…</small></span>
-          ) : (
-            <span className="round-count" aria-label={`Shuffle ${round} of ${total}`}>Round <em>{pad(round)}</em> <small>/ {pad(total)}</small></span>
-          )}
+        <div className="stack" style={{ gap: 8 }} aria-live="polite">
+          <span className="hint">{phase === 'rolling' ? 'Rolling…' : `Shuffle ${round} of ${total}`}</span>
           {meter}
         </div>
       )}
@@ -63,7 +56,7 @@ export function VoidButton({ onVoid, disabled }: { onVoid: (reason: string) => v
   if (!open)
     return (
       <button className="btn btn-sm btn-ghost" disabled={disabled} onClick={() => setOpen(true)} title="Void this draw and run it again">
-        <Icon name="void" size={15} /> Void and re-draw
+        <Icon name="reset" size={15} /> Void and re-draw
       </button>
     );
   return (

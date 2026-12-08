@@ -4,7 +4,8 @@ import { commitmentFor, newSeed, runRace, type DrawInputs } from '../lib/fair.ts
 import { newDrawId, openStreamWindow, publishStream, saveDraw, type DrawRecord } from '../lib/store.ts';
 import DuckRace from '../components/DuckRace.tsx';
 import { FairnessPanel, LogPanel } from '../components/Panels.tsx';
-import PageHeader from '../components/PageHeader.tsx';
+import Hero from '../components/Hero.tsx';
+import { MEDIA } from '../media.ts';
 import Icon from '../components/Icon.tsx';
 
 const MAX_DUCKS = 50;
@@ -84,16 +85,30 @@ export default function DuckRacePage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Giveaway"
+      <Hero
+        image={MEDIA.heroDuck}
+        vivid
+        compact
+        badge={{ icon: 'sparkle', label: 'Giveaway' }}
+        chips={
+          record ? (
+            revealed ? <span className="chip chip-good">Seed revealed</span> : <span className="chip chip-gold"><Icon name="lock" size={12} /> Sealed</span>
+          ) : (
+            <span className="tag">Not sealed</span>
+          )
+        }
         title="Duck race"
-        actions={<button className="btn btn-secondary" onClick={openStreamWindow}><Icon name="external" size={16} /> Pop out stream view</button>}
-      >
-        Up to {MAX_DUCKS} ducks. The finishing order is drawn and sealed before the start; the race plays it out.
-      </PageHeader>
+        lede={`Up to ${MAX_DUCKS} ducks. The finishing order is drawn and sealed before the start; the race plays it out.`}
+        stats={[
+          { label: 'Ducks', value: `${ducks.length}/${MAX_DUCKS}` },
+          { label: 'Race length', value: `${duration} s` },
+          { label: 'Winner', value: finished ? order[0] : '–' },
+        ]}
+        actions={<button className="btn btn-outline" onClick={openStreamWindow}><Icon name="popout" size={17} /> Pop out stream view</button>}
+      />
 
-      <div className="workspace ws-wide">
-        <div className="card">
+      <div className="workspace">
+        <div className="card stage">
           <div className="action-bar" key={`${!!record}-${startedAt !== null}-${finished}-${revealed}`}>
             {!record && (
               <>
@@ -101,24 +116,24 @@ export default function DuckRacePage() {
                   <label htmlFor="race-length">Race length: <span className="tnum">{duration}</span> s</label>
                   <input id="race-length" type="range" min={5} max={30} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
                 </div>
-                <button className="btn btn-gold btn-lg" data-magnetic onClick={seal} disabled={ducks.length < 2}><Icon name="lock" size={18} /> Seal race</button>
+                <button className="btn btn-primary btn-lg" onClick={seal} disabled={ducks.length < 2}><Icon name="lock" size={18} /> Seal race</button>
                 <span className="hint">{ducks.length} ducks ready.</span>
               </>
             )}
             {record && startedAt === null && (
               <>
-                <button className="btn btn-gold btn-lg" data-magnetic onClick={start}><Icon name="flag" size={18} /> Start the race</button>
+                <button className="btn btn-primary btn-lg" onClick={start}><Icon name="flag" size={18} /> Start the race</button>
                 <span className="hint">{ducks.length} ducks, {duration} seconds. Commitment is on stream.</span>
               </>
             )}
-            {startedAt !== null && !finished && <span className="hint row" style={{ gap: 10 }}><span className="live-dot" />Race in progress…</span>}
+            {startedAt !== null && !finished && <span className="hint"><span className="spinner" style={{ display: 'inline-block', verticalAlign: -3, marginRight: 8 }} />Race in progress…</span>}
             {finished && !revealed && (
               <>
-                <span className="chip chip-gold"><Icon name="trophy" size={12} /> Winner: {order[0]}</span>
-                <button className="btn btn-gold" onClick={reveal}><Icon name="shield" size={16} /> Reveal seed</button>
+                <span className="chip chip-gold"><Icon name="trophy" size={13} /> Winner: {order[0]}</span>
+                <button className="btn btn-primary" onClick={reveal}><Icon name="unlock" size={17} /> Reveal seed</button>
               </>
             )}
-            {revealed && <span className="chip chip-good"><Icon name="check" size={12} /> Seed revealed · proof published</span>}
+            {revealed && <span className="chip chip-good"><Icon name="check" size={13} /> Seed revealed · proof published</span>}
           </div>
           <div style={{ padding: 20 }}>
             <DuckRace ducks={ducks} order={order} duration={duration} startedAt={startedAt} />
@@ -135,7 +150,7 @@ export default function DuckRacePage() {
         <div className="side">
           <FairnessPanel record={record} revealed={revealed} />
           <div className="card card-pad stack">
-            <div className="spread"><h3>Ducks</h3><span className="dim mono">{ducks.length}/{MAX_DUCKS}</span></div>
+            <div className="spread"><h3>Line-up</h3><span className="dim mono">{ducks.length}/{MAX_DUCKS}</span></div>
             <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={!!record} aria-label="Duck names, one per line" />
             <div className="row">
               <button className="btn btn-sm" disabled={!!record} onClick={() => setText(uniqueEntrants().join('\n'))}>One per buyer</button>
