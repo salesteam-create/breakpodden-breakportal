@@ -899,3 +899,42 @@ a.lb-tr:hover { background: var(--surface-2); }
 @container (max-width: 560px) { .cb-hero-cards { display: none; } }
 .replay-board { padding: 16px 20px 4px; }
 @container (max-width: 760px) { .cb-hero-cards { left: 34%; bottom: 0; width: 108px; height: 108px; } }
+
+/* ---- Lobby v4: bigger, glossier props and richer card colour ---- */
+.cb-hero {
+  background:
+    radial-gradient(340px 300px at 76% 54%, rgba(255, 196, 120, .38), transparent 70%),
+    radial-gradient(520px 420px at 96% 10%, rgba(226, 190, 255, .55), transparent 70%),
+    linear-gradient(118deg, #34089a 0%, #5b17d6 34%, #8a3dff 66%, #c39bff 100%);
+  box-shadow: 0 22px 50px rgba(80, 20, 170, .38), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.cb-promo {
+  background:
+    radial-gradient(300px 260px at 74% 72%, rgba(255, 220, 245, .42), transparent 70%),
+    linear-gradient(155deg, #ff6cc0 0%, #ff2f9e 46%, #d21fd6 100%);
+  box-shadow: 0 22px 50px rgba(220, 40, 160, .36), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.cb-hero, .cb-promo { min-height: 400px; }
+.cb-hero-prop { right: -3%; top: 50%; width: 56%; height: 104%; }
+.cb-coin.k1 { right: 46%; top: 14px; width: 86px; height: 86px; }
+.cb-coin.k2 { right: 3%; bottom: 14px; width: 76px; height: 76px; }
+.cb-host { right: -50px; bottom: -150px; width: 440px; height: 500px; }
+.cb-pedestal { transform: scale(1.15); }
+.lb-game-model { left: -12%; right: -12%; top: 8%; bottom: 13%; }
+@media (max-width: 1300px) { .lb-game-model { left: 4%; right: 4%; } }
+.lb-game.t-lime { --c1: #a3e635; --c2: #3f8f0a; }
+.lb-game.t-teal { --c1: #22d3ee; --c2: #2347c8; }
+.lb-game.t-blue { --c1: #4cc4ff; --c2: #2156e8; }
+.lb-game.t-pink { --c1: #ff7ac8; --c2: #b41ad0; }
+.lb-game.t-orange { --c1: #ffa24a; --c2: #d8430e; }
+@media (max-width: 1280px) { .cb-host { right: -60px; bottom: -130px; width: 390px; height: 450px; } }
+@media (max-width: 900px) {
+  .cb-host { right: -30px; bottom: -90px; width: 340px; height: 390px; }
+  .cb-hero-prop { width: 50%; }
+}
+@media (max-width: 560px) {
+  .cb-hero-prop { top: auto; bottom: -10px; right: -8%; width: 64%; height: 58%; transform: none; }
+  .cb-coin.k2 { width: 58px; height: 58px; }
+  .cb-host { right: -30px; bottom: -70px; width: 250px; height: 310px; }
+  .lb-game-model { left: 4%; right: 4%; }
+}

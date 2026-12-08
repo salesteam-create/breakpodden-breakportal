@@ -48,7 +48,7 @@ export function load(name: ModelName) {
         if (!m.isMesh) return;
         const src = m.material as THREE.MeshStandardMaterial;
         m.material = new THREE.MeshPhysicalMaterial({
-          map: src.map, roughness: 0.42, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.22, envMapIntensity: 1.1, side: THREE.FrontSide,
+          map: src.map, roughness: 0.36, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 1.05, side: THREE.FrontSide,
         });
       });
       // Centre on the origin and scale to a unit sphere.
@@ -71,7 +71,7 @@ function makeLayer() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   renderer.setClearColor(0x000000, 0);
   const canvas = renderer.domElement;
   canvas.className = 'models-layer';
@@ -87,11 +87,16 @@ function makeLayer() {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
-  const key = new THREE.DirectionalLight(0xfff4e6, 2.2);
+  // Warm key, violet-pink rim and a soft gold bounce from below: reads as studio-lit toys on the lobby colours.
+  const key = new THREE.DirectionalLight(0xffeedd, 2.3);
   key.position.set(2, 3, 4);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.3);
-  rim.position.set(-3, 2, -2);
-  scene.add(key, rim, new THREE.AmbientLight(0xffffff, 0.25));
+  const rim = new THREE.DirectionalLight(0xe2b4ff, 2.0);
+  rim.position.set(-3, 2, -2.5);
+  const kick = new THREE.DirectionalLight(0xff7ad9, 0.9);
+  kick.position.set(3.5, 0.5, -2);
+  const bounce = new THREE.DirectionalLight(0xffb45a, 0.35);
+  bounce.position.set(0, -3, 2);
+  scene.add(key, rim, kick, bounce, new THREE.AmbientLight(0xffffff, 0.22));
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20);
   const dist = 0.9 / Math.sin(THREE.MathUtils.degToRad(13));
 

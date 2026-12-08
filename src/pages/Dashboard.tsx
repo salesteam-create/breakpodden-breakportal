@@ -90,7 +90,7 @@ export default function Dashboard() {
             </span>
             <span className="cb-cta">Spin now</span>
           </span>
-          <Host className="cb-host" framing="bust" face={-0.35} label="The Break Portal host" />
+          <Host className="cb-host" framing="tall" face={-0.35} label="The Break Portal host" />
         </a>
       </section>
 
