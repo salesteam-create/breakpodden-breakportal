@@ -119,8 +119,25 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
   const showCallout = callout && now - callout.at < 1500 && !won;
   const along = (x: number) => `calc(var(--track-start) + ${x} * (100% - var(--track-start) - var(--track-end)))`;
 
+  const standingsEl = (
+        <div className={`standings${gl ? ' over' : ''}`}>
+          <div className="standings-head">
+            <span className="eyebrow">{final ? 'Final' : startedAt !== null ? 'Live standings' : 'Line-up'}</span>
+            <span className="mono dim">{count} ducks</span>
+          </div>
+          {(startedAt === null ? rows.slice(0, 6) : standings.slice(0, 6)).map((r, i) => (
+            <div key={r.d} className={`standing${i === 0 && startedAt !== null ? ' lead' : ''}`}>
+              <span className={`place${final && i < 3 ? ` m${i + 1}` : ''}`}>{i + 1}</span>
+              <span className="who"><b>{r.d}</b><span className="bar"><i style={{ width: `${Math.round(r.x * 100)}%` }} /></span></span>
+              <span className="lane-no">#{r.lane + 1}</span>
+            </div>
+          ))}
+          {startedAt === null && count > 6 && <div className="dim" style={{ fontSize: 12.5, padding: '6px 2px' }}>+ {count - 6} more ducks</div>}
+        </div>
+  );
+
   return (
-    <div className={`race${board ? ' with-board' : ''}`}>
+    <div className={`race${board && !gl ? ' with-board' : ''}`}>
       <div className={`pond${gl ? ' is-3d' : ''}`} style={{ height: gl ? undefined : laneH * count + 34 }}>
         {gl ? (
           <DuckPond3D ducks={ducks} order={order} duration={duration} startedAt={startedAt} height={Math.min(height + 60, Math.max(360, count * 24 + 200))} fontScale={fontScale} />
@@ -162,6 +179,7 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
           <div className="race-overlay"><span key={countdown} className="count" style={{ fontSize: 130 * fontScale }}>{countdown}</span></div>
         )}
         {go && <div className="race-overlay clear"><span className="count go" style={{ fontSize: 120 * fontScale }}>GO!</span></div>}
+        {board && gl && standingsEl}
         {showCallout && <div key={callout!.at} className="callout">{callout!.text}</div>}
         {won && (
           <>
@@ -178,22 +196,7 @@ export default function DuckRace({ ducks, order, duration, startedAt, height = 5
           </>
         )}
       </div>
-      {board && (
-        <div className="standings">
-          <div className="standings-head">
-            <span className="eyebrow">{final ? 'Final' : startedAt !== null ? 'Live standings' : 'Line-up'}</span>
-            <span className="mono dim">{count} ducks</span>
-          </div>
-          {(startedAt === null ? rows.slice(0, 6) : standings.slice(0, 6)).map((r, i) => (
-            <div key={r.d} className={`standing${i === 0 && startedAt !== null ? ' lead' : ''}`}>
-              <span className={`place${final && i < 3 ? ` m${i + 1}` : ''}`}>{i + 1}</span>
-              <span className="who"><b>{r.d}</b><span className="bar"><i style={{ width: `${Math.round(r.x * 100)}%` }} /></span></span>
-              <span className="lane-no">#{r.lane + 1}</span>
-            </div>
-          ))}
-          {startedAt === null && count > 6 && <div className="dim" style={{ fontSize: 12.5, padding: '6px 2px' }}>+ {count - 6} more ducks</div>}
-        </div>
-      )}
+      {board && !gl && standingsEl}
     </div>
   );
 }

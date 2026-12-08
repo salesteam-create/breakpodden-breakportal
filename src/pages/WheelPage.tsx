@@ -160,6 +160,7 @@ export default function WheelPage() {
             )}
           </div>
           <Wheel
+            fill
             entries={remaining.map((e) => e.name)}
             rotation={rotation}
             instant={instant}

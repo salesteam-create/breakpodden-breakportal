@@ -136,8 +136,8 @@ export default function DuckRacePage() {
             )}
             {revealed && <span className="chip chip-good"><Icon name="check" size={13} /> Seed revealed · proof published</span>}
           </div>
-          <div style={{ padding: 20 }}>
-            <DuckRace ducks={ducks} order={order} duration={duration} startedAt={startedAt} />
+          <div style={{ padding: '4px 14px 14px' }}>
+            <DuckRace ducks={ducks} order={order} duration={duration} startedAt={startedAt} height={600} />
           </div>
           {finished && order.length >= 3 && (
             <div className="podium fade-in" style={{ padding: '0 20px 24px' }}>

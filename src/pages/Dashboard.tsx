@@ -1,5 +1,6 @@
-// Dashboard laid out like a casino lobby: three promo banners, a row of game
-// tiles with real 3D props, tonight's breaks as art tiles, and a live table.
+// Dashboard laid out like a casino lobby: a strip of recent buyers, a promo row
+// (side nav, hero, host banner), room cards with 3D props, search, game tiles,
+// tonight's breaks and a live table.
 
 import { useState, type CSSProperties } from 'react';
 import { TODAY, CHECKLISTS, ORDERS_394, initialPytSlots, kr, giveawayEntries, uniqueEntrants, breakBuyers, type Break } from '../lib/data.ts';
@@ -24,6 +25,7 @@ const ORDERS = [
 ];
 const kind = (b: Break) => (b.format === 'random' ? 'Random team' : 'Pick your team');
 const HIDE_KEY = 'bp-hide-games';
+type Fmt = 'all' | 'random' | 'pyt';
 
 export default function Dashboard() {
   const draws = listDraws();
@@ -35,56 +37,105 @@ export default function Dashboard() {
   const random = TODAY.find((t) => t.format === 'random')!;
   const pyt = TODAY.find((t) => t.format === 'pyt')!;
   const [hide, setHide] = useState(() => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } });
+  const [query, setQuery] = useState('');
+  const [fmt, setFmt] = useState<Fmt>('all');
   const toggleHide = () => { setHide(!hide); try { localStorage.setItem(HIDE_KEY, hide ? '0' : '1'); } catch { /* per visit */ } };
 
-  const GAMES: { href: string; model: ModelName; poster: string; tone: string; title: string; meta: string }[] = [
-    { href: `#/break/${random.id}`, model: 'dice', poster: ART.dice, tone: 'violet', title: 'Dice draw', meta: `#${random.number} · ${spotsSold(random)} spots` },
-    { href: `#/break/${pyt.id}`, model: 'jersey', poster: ART.jersey, tone: 'lime', title: 'Pick team', meta: `#${pyt.number} · ${unsoldCount(pyt)} open` },
-    { href: '#/wheel', model: 'wheel', poster: ART.wheel, tone: 'teal', title: 'Wheel', meta: `${entries} entries` },
-    { href: '#/duck', model: 'duck', poster: ART.duck, tone: 'blue', title: 'Duck race', meta: `${ducks} ducks` },
-    { href: '#/checklists', model: 'cards', poster: ART.cards, tone: 'pink', title: 'Checklists', meta: `${boxes} boxes · ${teamsInLibrary} teams` },
-    { href: '#/proofs', model: 'shield', poster: ART.shield, tone: 'orange', title: 'Proofs', meta: `${draws.length} sealed` },
+  const GAMES: { href: string; model: ModelName; poster: string; tone: string; title: string; meta: string; fmt: Fmt }[] = [
+    { href: `#/break/${random.id}`, model: 'dice', poster: ART.dice, tone: 'violet', title: 'Dice draw', meta: `#${random.number} · ${spotsSold(random)} spots`, fmt: 'random' },
+    { href: `#/break/${pyt.id}`, model: 'jersey', poster: ART.jersey, tone: 'lime', title: 'Pick team', meta: `#${pyt.number} · ${unsoldCount(pyt)} open`, fmt: 'pyt' },
+    { href: '#/wheel', model: 'wheel', poster: ART.wheel, tone: 'teal', title: 'Wheel', meta: `${entries} entries`, fmt: 'all' },
+    { href: '#/duck', model: 'duck', poster: ART.duck, tone: 'blue', title: 'Duck race', meta: `${ducks} ducks`, fmt: 'all' },
+    { href: '#/checklists', model: 'cards', poster: ART.cards, tone: 'pink', title: 'Checklists', meta: `${boxes} boxes · ${teamsInLibrary} teams`, fmt: 'all' },
+    { href: '#/proofs', model: 'shield', poster: ART.shield, tone: 'orange', title: 'Proofs', meta: `${draws.length} sealed`, fmt: 'all' },
   ];
 
+  const q = query.trim().toLowerCase();
+  const shown = GAMES.filter((g) => (!q || `${g.title} ${g.meta}`.toLowerCase().includes(q)) && (fmt === 'all' || g.fmt === fmt || g.fmt === 'all'));
+  const lineup = TODAY.filter((t) => (!q || `${t.title} #${t.number}`.toLowerCase().includes(q)) && (fmt === 'all' || t.format === fmt));
+
   return (
-    <div className="lobby">
-      <section className="lb-banners" aria-label="Tonight">
-        <a href={`#/break/${next.id}`} className="lb-banner b-orange" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
-          <span className="lb-banner-copy">
+    <div className="lobby cb">
+      <section className="cb-ticker" aria-label="Latest buyers (sample)">
+        <span className="cb-ticker-label"><Icon name="bolt" size={14} weight="fill" /> Latest<small>sample</small></span>
+        <div className="cb-ticker-row">
+          {ORDERS.slice(0, 8).map((o, i) => (
+            <span key={i} className="cb-tick">
+              <span className="cb-tick-av"><Monogram name={o.who} /></span>
+              <span className="cb-tick-txt"><b>{o.where}</b><span>{o.who}</span><em>{o.what}</em></span>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="cb-top" aria-label="Tonight">
+        <div className="cb-side">
+          <div className="cb-thumbs">
+            {GAMES.slice(0, 3).map((g) => (
+              <a key={g.href} href={g.href} className={`cb-thumb t-${g.tone}`} aria-label={g.title}><img src={g.poster} alt="" /></a>
+            ))}
+          </div>
+          <a href={`#/break/${next.id}`} className="cb-nav n1"><span className="cb-nav-ico"><Icon name="box" size={20} weight="fill" /></span>Breaks</a>
+          <a href="#/wheel" className="cb-nav n2"><span className="cb-nav-ico"><Icon name="wheel" size={20} weight="fill" /></span>Giveaways</a>
+          <a href="#/proofs" className="cb-mini">
+            <b>{draws.length} sealed<br />draw proofs</b>
+            <span className="cb-cta sm">Verify</span>
+            <Model3D name="shield" poster={ART.shield} motion="bob" className="cb-mini-prop" hoverParent={false} />
+          </a>
+        </div>
+
+        <a href={`#/break/${next.id}`} className="cb-hero" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
+          <span className="cb-hero-copy">
+            <small>Tonight · {ready.length} of {TODAY.length} ready</small>
             <b>Tonight's<br />breaks</b>
-            <span>{ready.length} of {TODAY.length} ready to roll. Next up: #{next.number} at {next.time}.</span>
-            <i className="lb-go" aria-hidden="true"><Icon name="chevron" size={14} weight="bold" /></i>
+            <span><CountUp value={pool} format={kr} /> in boxes, {buyers} buyers. Next up: #{next.number} at {next.time}.</span>
+            <span className="cb-cta">Open break #{next.number}</span>
           </span>
-          <Host className="lb-puffin" framing="bust" face={-0.35} label="The Break Portal host" />
+          <Model3D name="chest" poster={PROPS.chest} motion="bob" className="cb-hero-prop" />
+          <Model3D name="coin" poster={PROPS.coin} motion="spin" turn={1.2} className="cb-coin k1" hoverParent={false} />
+          <Model3D name="coin" poster={PROPS.coin} motion="spin" turn={2.6} className="cb-coin k2" hoverParent={false} />
         </a>
-        <a href="#/wheel" className="lb-banner b-blue" data-clip3d>
-          <span className="lb-banner-copy">
-            <b>Live<br />giveaway</b>
-            <span>{entries} entries on the wheel. Spin it live on stream.</span>
-            <i className="lb-go" aria-hidden="true"><Icon name="chevron" size={14} weight="bold" /></i>
+
+        <a href="#/wheel" className="cb-promo" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
+          <span className="cb-promo-copy">
+            <small>Live giveaway</small>
+            <b>{entries} entries<br />on the wheel</b>
+            <span className="cb-cta">Spin now</span>
           </span>
-          <Model3D name="trophy" poster={PROPS.trophy} motion="bob" className="lb-prop" />
-          <Model3D name="coin" poster={PROPS.coin} motion="spin" turn={1.2} className="lb-coin c2" hoverParent={false} />
-          <Model3D name="coin" poster={PROPS.coin} motion="spin" turn={2.6} className="lb-coin c3" hoverParent={false} />
+          <Host className="cb-host" framing="bust" face={-0.35} label="The Break Portal host" />
         </a>
-        <a href="#/today" className="lb-banner b-gold" data-clip3d>
-          <span className="lb-banner-copy">
-            <b>On the<br />table</b>
-            <span><CountUp value={pool} format={kr} /> in boxes, {buyers} buyers across {TODAY.length} breaks.</span>
-            <i className="lb-go" aria-hidden="true"><Icon name="chevron" size={14} weight="bold" /></i>
-          </span>
-          <Model3D name="chest" poster={PROPS.chest} motion="bob" className="lb-prop chest" />
-        </a>
+      </section>
+
+      <section className="cb-cats" aria-label="Rooms">
+        <a href="#/today" className="cb-cat c1"><span><b>Breaks</b><small>{TODAY.length} tonight</small></span><Model3D name="dice" poster={ART.dice} turn={-0.4} className="cb-cat-prop" /></a>
+        <a href="#/duck" className="cb-cat c2"><span><b>Duck race</b><small>{ducks} ducks</small></span><Model3D name="duck" poster={ART.duck} turn={0.2} className="cb-cat-prop" /></a>
+        <a href="#/checklists" className="cb-cat c3"><span><b>Checklists</b><small>{boxes} boxes · {teamsInLibrary} teams</small></span><Model3D name="cards" poster={ART.cards} turn={0.4} className="cb-cat-prop" /></a>
+      </section>
+
+      <section className="cb-search" aria-label="Find">
+        <label className="cb-field">
+          <Icon name="search" size={18} />
+          <input id="lobby-search" type="search" placeholder="Search games and breaks" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <label className="cb-select">
+          <span>Format:</span>
+          <select id="lobby-format" value={fmt} onChange={(e) => setFmt(e.target.value as Fmt)}>
+            <option value="all">All</option>
+            <option value="random">Random team</option>
+            <option value="pyt">Pick your team</option>
+          </select>
+          <Icon name="caret" size={14} />
+        </label>
       </section>
 
       <section aria-labelledby="games-h">
         <div className="lb-head">
-          <h2 id="games-h"><span className="lb-ico i-lime"><Icon name="dice" size={16} weight="fill" /></span>Games</h2>
+          <h2 id="games-h"><span className="lb-ico i-lime"><Icon name="fire" size={16} weight="fill" /></span>Top games</h2>
           <button className="lb-pill" onClick={toggleHide} aria-expanded={!hide}>{hide ? 'Show games' : 'Hide games'}</button>
         </div>
-        {!hide && (
+        {!hide && (shown.length ? (
           <div className="lb-games">
-            {GAMES.map((g, i) => (
+            {shown.map((g, i) => (
               <a key={g.href} href={g.href} className={`lb-game t-${g.tone}`} style={{ '--d': `${i * 50}ms` } as CSSProperties} data-clip3d onPointerEnter={() => setMood('hop', 900)}>
                 <b className="lb-game-title">{g.title}</b>
                 <Model3D name={g.model} poster={g.poster} turn={(i % 3) * 0.4 - 0.4} className="lb-game-model" />
@@ -92,7 +143,7 @@ export default function Dashboard() {
               </a>
             ))}
           </div>
-        )}
+        ) : <p className="cb-empty dim">No games match "{query}".</p>)}
       </section>
 
       <section aria-labelledby="tonight-h">
@@ -101,7 +152,8 @@ export default function Dashboard() {
           <a href="#/today" className="lb-pill">All of today</a>
         </div>
         <div className="lb-breaks">
-          {TODAY.map((t, i) => {
+          {lineup.length === 0 && <p className="cb-empty dim">No breaks match.</p>}
+          {lineup.map((t, i) => {
             const s = breakInfo(t).state;
             const p = spotsSold(t) / spotsTotal(t);
             return (

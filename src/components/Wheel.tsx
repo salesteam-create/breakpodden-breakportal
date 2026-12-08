@@ -34,6 +34,8 @@ interface Props {
   winner?: number | null;
   /** Spin duration in ms. */
   duration?: number;
+  /** Fill the parent's width in a wide frame instead of a square. */
+  fill?: boolean;
 }
 
 export default function Wheel(props: Props) {
@@ -97,46 +99,67 @@ function paintFace(canvas: HTMLCanvasElement, entries: string[], win: number | n
 }
 
 /** Deep blue game-show backdrop with soft spotlight beams. */
-function backdrop() {
+function backdrop(aspect = 1) {
+  const H = 512, W = Math.round(H * Math.max(0.5, Math.min(3, aspect)));
   const cv = document.createElement('canvas');
-  cv.width = cv.height = 512;
+  cv.width = W; cv.height = H;
   const x = cv.getContext('2d')!;
-  const g = x.createRadialGradient(256, 230, 20, 256, 256, 380);
+  const cx0 = W / 2;
+  const g = x.createRadialGradient(cx0, 230, 20, cx0, 256, Math.max(380, W * 0.62));
   g.addColorStop(0, '#3a3df0');
   g.addColorStop(0.45, '#1a1f9a');
   g.addColorStop(1, '#070a3a');
   x.fillStyle = g;
-  x.fillRect(0, 0, 512, 512);
+  x.fillRect(0, 0, W, H);
   x.globalCompositeOperation = 'lighter';
-  for (const [cx, a] of [[90, 0.5], [422, -0.5]] as const) {
-    const b = x.createLinearGradient(cx, 0, 256, 420);
+  // Stage spotlights fanning down from the rig, more of them on a wide frame.
+  const n = W > 900 ? 4 : 2;
+  for (let i = 0; i < n; i++) {
+    const u = n === 2 ? (i ? 0.82 : 0.18) : [0.08, 0.3, 0.7, 0.92][i];
+    const cx = W * u, a = u < 0.5 ? 0.5 : -0.5;
+    const b = x.createLinearGradient(cx, 0, cx0, 420);
     b.addColorStop(0, 'rgba(120,170,255,.22)');
     b.addColorStop(1, 'rgba(120,170,255,0)');
     x.fillStyle = b;
     x.beginPath();
     x.moveTo(cx - 18, -10);
     x.lineTo(cx + 18, -10);
-    x.lineTo(256 + a * 40 + 90, 512);
-    x.lineTo(256 + a * 40 - 90, 512);
+    x.lineTo(cx0 + (cx - cx0) * 0.35 + a * 40 + 90, H);
+    x.lineTo(cx0 + (cx - cx0) * 0.35 + a * 40 - 90, H);
     x.fill();
   }
+  // Soft floor glow under the machine.
+  x.globalCompositeOperation = 'source-over';
+  const f = x.createRadialGradient(cx0, H * 1.05, 10, cx0, H * 1.05, W * 0.5);
+  f.addColorStop(0, 'rgba(176,92,255,.35)');
+  f.addColorStop(1, 'rgba(176,92,255,0)');
+  x.fillStyle = f; x.fillRect(0, 0, W, H);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
-function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = null, duration = 6200 }: Props) {
+function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = null, duration = 6200, fill = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   type Api = { setEntries: (e: string[]) => void; spinTo: (deg: number, instant: boolean, ms: number) => void; setWinner: (i: number | null) => void };
   const api = useRef<Api | null>(null);
 
   useEffect(() => {
     const el = host.current!;
-    const stage = createStage(el, { fov: 30, bloom: 0.55, threshold: 0.9, exposure: 0.95, keepBackground: true });
+    let bg = backdrop();
+    let bgAspect = 1;
+    // Narrow frames back the camera off so the whole wheel stays in shot.
+    let CAM_Z = 13.2;
+    const stage = createStage(el, {
+      fov: 30, bloom: 0.55, threshold: 0.9, exposure: 0.95, keepBackground: true,
+      onResize: (w, h) => {
+        const a = w / Math.max(1, h);
+        CAM_Z = 13.2 / Math.min(1, a);
+        if (Math.abs(a - bgAspect) > 0.05) { bg.dispose(); bg = backdrop(a); bgAspect = a; stage.scene.background = bg; }
+      },
+    });
     const { scene, camera } = stage;
-    const bg = backdrop();
     scene.background = bg;
-    const CAM_Z = 13.2;
     camera.position.set(0, 0, CAM_Z);
     camera.lookAt(0, 0, 0);
 
@@ -399,8 +422,8 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
   useEffect(() => { api.current?.setWinner(showWinner ? winner : null); }, [showWinner, winner]);
 
   return (
-    <div className="wheel-stage wheel3d">
-      <div ref={host} className={`wheel3d-canvas${spinning ? ' is-spinning' : ''}`} style={{ width: size, maxWidth: '100%' }} role="img" aria-label={`Prize wheel with ${entries.length} entries`} />
+    <div className={`wheel-stage wheel3d${fill ? ' is-fill' : ''}`}>
+      <div ref={host} className={`wheel3d-canvas${spinning ? ' is-spinning' : ''}`} style={fill ? undefined : { width: size, maxWidth: '100%' }} role="img" aria-label={`Prize wheel with ${entries.length} entries`} />
     </div>
   );
 }

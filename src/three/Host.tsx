@@ -23,7 +23,7 @@ interface Props {
   /** Fixed mood; otherwise the host follows the shared mood. */
   mood?: Mood;
   /** Camera framing: full body, a closer bust, or 'party' (pulled back, room for the money). */
-  framing?: 'full' | 'bust' | 'party';
+  framing?: 'full' | 'bust' | 'party' | 'tall';
   /** Throw coins and notes while celebrating. */
   money?: boolean;
   /** Turn the body slightly towards the left or right of the screen. */
@@ -122,8 +122,9 @@ export default function Host({ className = '', mood, framing = 'full', money = f
     scene.add(shadow);
 
     const cam = new THREE.PerspectiveCamera(framing === 'bust' ? 26 : 30, 1, 0.05, 50);
-    const target = new THREE.Vector3(0, framing === 'bust' ? 1.2 : framing === 'party' ? 1.72 : 0.85, 0);
+    const target = new THREE.Vector3(0, framing === 'bust' ? 1.2 : framing === 'party' ? 1.72 : framing === 'tall' ? 0.84 : 0.85, 0);
     if (framing === 'party') cam.position.set(0, 1.95, 7.2);
+    else if (framing === 'tall') cam.position.set(0, 1.0, 3.35); // full body filling the frame
     else cam.position.set(0, framing === 'bust' ? 1.32 : 1.05, framing === 'bust' ? 3.4 : 4.4);
     cam.lookAt(target);
 
