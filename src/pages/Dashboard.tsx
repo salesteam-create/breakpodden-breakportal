@@ -49,20 +49,22 @@ export default function Dashboard() {
       <section className="cb-top" aria-label="Tonight">
         <a href={`#/break/${next.id}`} className="cb-hero" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
           <span className="cb-deco" aria-hidden="true">
-            <i className="cb-burst" /><i className="cb-ring r1" /><i className="cb-ring r2" />
-            <img className="cb-float d1" src={ART.dice} alt="" />
-            <img className="cb-float d2" src={ART.cards} alt="" />
-            <img className="cb-float d3" src={PROPS.coin} alt="" />
-            {[0, 1, 2, 3, 4].map((i) => <i key={i} className={`cb-spark s${i}`} />)}
+            <i className="cb-orb o1" /><i className="cb-orb o2" />
+            <i className="cb-arc a1" /><i className="cb-arc a2" />
+            <i className="cb-pedestal" />
           </span>
           <span className="cb-hero-copy">
             <small>Tonight · {ready.length} of {TODAY.length} ready</small>
             <b>Tonight's<br />breaks</b>
-            <span>Next up: #{next.number} at {next.time}.</span>
-            <span className="cb-stats">
-              <span><b>{TODAY.length}</b>breaks</span>
-              <span><b>{buyers}</b>buyers</span>
-              <span><b><CountUp value={pool} format={kr} /></b>in boxes</span>
+            <span className="cb-sub"><CountUp value={pool} format={kr} /> in boxes · {buyers} buyers</span>
+            <span className="cb-next">
+              <img src={next.image} alt="" />
+              <span className="cb-next-txt">
+                <small>Next up · {next.time}</small>
+                <b>#{next.number} {next.title}</b>
+                <span className="cb-next-meter"><i style={{ width: `${(spotsSold(next) / spotsTotal(next)) * 100}%` }} /></span>
+                <span className="cb-next-meta">{spotsSold(next)} of {spotsTotal(next)} spots sold</span>
+              </span>
             </span>
             <span className="cb-cta">Open break #{next.number}</span>
           </span>
@@ -73,14 +75,12 @@ export default function Dashboard() {
 
         <a href="#/wheel" className="cb-promo" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
           <span className="cb-deco" aria-hidden="true">
-            <i className="cb-burst" />
-            <img className="cb-bigwheel" src={ART.wheel} alt="" />
-            <img className="cb-float d4" src={PROPS.coin} alt="" />
-            <img className="cb-float d5" src={PROPS.coin} alt="" />
-            {[0, 1, 2, 3].map((i) => <i key={i} className={`cb-spark p${i}`} />)}
+            <i className="cb-orb o3" /><i className="cb-orb o4" />
+            <i className="cb-arc a3" /><i className="cb-arc a4" />
+            <i className="cb-pedestal pp" />
           </span>
           <span className="cb-promo-copy">
-            <small>Live giveaway</small>
+            <small><i className="cb-live" />Live giveaway</small>
             <b>{entries} entries<br />on the wheel</b>
             <span className="cb-faces">
               {uniqueEntrants().slice(0, 4).map((n) => <span key={n} className="cb-face"><Monogram name={n} size={30} /></span>)}
