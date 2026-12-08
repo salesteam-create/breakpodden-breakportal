@@ -1,8 +1,8 @@
-// The puffin who keeps the host company in the corner of every screen.
+// The host who keeps you company in the corner of every screen.
 // It reacts to the draw (through the shared mood) and offers short, factual tips.
 
 import { useEffect, useState } from 'react';
-import Puffin from '../three/Puffin.tsx';
+import Host from '../three/Host.tsx';
 import { onMood } from '../lib/mood.ts';
 import Icon from './Icon.tsx';
 
@@ -52,7 +52,7 @@ export default function Companion({ section, docked }: { section: string; docked
 
   if (hidden)
     return (
-      <button className={`companion-peek${docked ? ' docked' : ''}`} onClick={() => toggle(false)} aria-label="Show the puffin">
+      <button className={`companion-peek${docked ? ' docked' : ''}`} onClick={() => toggle(false)} aria-label="Show the host">
         <Icon name="duck" size={18} weight="fill" />
       </button>
     );
@@ -60,7 +60,7 @@ export default function Companion({ section, docked }: { section: string; docked
   return (
     <div className={`companion${docked ? ' docked' : ''}`}>
       {line && <div key={line} className="bubble" role="status">{line}</div>}
-      <Puffin
+      <Host
         className="companion-3d"
         framing={docked ? 'full' : 'bust'}
         face={docked ? 0.3 : -0.35}
@@ -70,7 +70,7 @@ export default function Companion({ section, docked }: { section: string; docked
           setLine(tips[n]);
         }}
       />
-      <button className="companion-x" onClick={() => toggle(true)} aria-label="Hide the puffin"><Icon name="close" size={12} /></button>
+      <button className="companion-x" onClick={() => toggle(true)} aria-label="Hide the host"><Icon name="close" size={12} /></button>
     </div>
   );
 }

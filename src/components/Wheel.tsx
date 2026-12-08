@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import WheelSVG from './WheelSVG.tsx';
-import { webglOK } from '../three/Puffin.tsx';
+import { webglOK } from '../three/gl.ts';
 import { bezier, createStage, gloss, gold } from '../three/stage.ts';
 import { play } from '../lib/sfx.ts';
 

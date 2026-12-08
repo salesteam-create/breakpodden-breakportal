@@ -1,8 +1,8 @@
 import { play } from './sfx.ts';
 import { celebrate } from './win.ts';
 
-// The puffin's mood, shared across the app. Draw screens publish what is
-// happening (rolling, spinning, revealed) and every puffin on screen reacts.
+// The host's mood, shared across the app. Draw screens publish what is
+// happening (rolling, spinning, revealed) and every host on screen reacts.
 
 export type Mood = 'idle' | 'wave' | 'hop' | 'nervous' | 'celebrate';
 export interface MoodEvent { mood: Mood; hold: number; line?: string }
@@ -47,7 +47,7 @@ let lastRound = 0;
 let raceTimer = 0;
 let countTimers: number[] = [];
 
-/** Maps what the draw is doing to a puffin reaction. Repeats of the same state are ignored. */
+/** Maps what the draw is doing to a host reaction. Repeats of the same state are ignored. */
 export function reactToDraw(p: DrawState) {
   let key = p.kind;
   if (p.kind === 'shuffle') key += p.phase;

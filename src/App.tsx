@@ -20,6 +20,7 @@ import TodayPage from './pages/TodayPage.tsx';
 import HistoryPage from './pages/HistoryPage.tsx';
 import Companion from './components/Companion.tsx';
 import WinBurst from './components/WinBurst.tsx';
+import HostCameo from './components/HostCameo.tsx';
 import { kr } from './lib/data.ts';
 import { setMuted, useMuted } from './lib/sfx.ts';
 
@@ -237,6 +238,7 @@ export default function App() {
       </aside>
       {!wide && <Companion section={section} />}
       <WinBurst />
+      <HostCameo />
       <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
 
       <div className="main">

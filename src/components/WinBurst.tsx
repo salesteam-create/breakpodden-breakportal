@@ -1,6 +1,6 @@
 // Full-screen win moment: the screen dims, light rays turn behind a winner
 // card that pops in with a springy bounce, a 3D trophy spins on the card,
-// confetti and gold coins burst out and the puffin cheers beside it.
+// confetti and gold coins burst out and the host cheers and throws money beside it.
 // It never blocks the page: clicks pass through, and it clears itself.
 
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +9,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { onWin, type Win } from '../lib/win.ts';
 import { play } from '../lib/sfx.ts';
 import { load } from '../three/Models.tsx';
-import Puffin, { webglOK } from '../three/Puffin.tsx';
+import Host from '../three/Host.tsx';
+import { webglOK } from '../three/gl.ts';
 import { PROPS } from '../art.ts';
 
 const HOLD = 6000;
@@ -157,7 +158,7 @@ export default function WinBurst() {
           {win.note && <span className="wb3-note">{win.note}</span>}
           <i className="wb3-shine" />
         </div>
-        <Puffin className="wb3-puffin" mood="celebrate" framing="party" money label="Puffin cheering for the winner" />
+        <Host className="wb3-puffin" mood="celebrate" framing="party" money label="The host celebrating the winner" />
       </div>
       <button className="wb3-close" onClick={() => setLeaving(true)}>Close</button>
     </div>

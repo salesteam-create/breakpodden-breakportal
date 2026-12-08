@@ -9,7 +9,7 @@ import { getChecklists, listDraws, openStreamWindow } from '../lib/store.ts';
 import { setMood } from '../lib/mood.ts';
 import { ART, PROPS } from '../art.ts';
 import Model3D, { type ModelName } from '../three/Models.tsx';
-import Puffin from '../three/Puffin.tsx';
+import Host from '../three/Host.tsx';
 import Icon from '../components/Icon.tsx';
 import { CountUp, Monogram } from '../components/Media.tsx';
 
@@ -55,7 +55,7 @@ export default function Dashboard() {
             <span>{ready.length} of {TODAY.length} ready to roll. Next up: #{next.number} at {next.time}.</span>
             <i className="lb-go" aria-hidden="true"><Icon name="chevron" size={14} weight="bold" /></i>
           </span>
-          <Puffin className="lb-puffin" framing="bust" face={-0.35} label="Puffin, the Break Portal host" />
+          <Host className="lb-puffin" framing="bust" face={-0.35} label="The Break Portal host" />
         </a>
         <a href="#/wheel" className="lb-banner b-blue" data-clip3d>
           <span className="lb-banner-copy">

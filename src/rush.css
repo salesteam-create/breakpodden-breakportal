@@ -416,3 +416,11 @@ a.lb-tr:hover { background: var(--surface-2); }
 
 /* Wheel pointer sits on the right, game-show style (3D wheel and SVG fallback). */
 .wheel-pointer.at-right { top: 50%; left: auto; right: -2.5%; transform: translateY(-50%) rotate(90deg); transform-origin: 50% 50%; }
+
+/* Host cameo: pops up from the bottom edge now and then. */
+.host-cameo { position: fixed; bottom: 0; z-index: 250; width: 230px; height: 300px; translate: -50% 0; pointer-events: none; transform: translateY(105%); transition: transform .75s cubic-bezier(.2, 1.35, .4, 1); }
+.host-cameo.up { transform: translateY(24%); }
+.host-cameo-3d { position: absolute; inset: 0; }
+.host-cameo-bubble { position: absolute; left: 50%; top: -6px; translate: -50% -100%; white-space: nowrap; padding: 8px 14px; border-radius: 14px; background: #fff; color: #1a1430; font: 600 13.5px var(--sans); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); opacity: 0; transition: opacity .3s .6s; }
+.host-cameo.up .host-cameo-bubble { opacity: 1; }
+@media (max-width: 640px) { .host-cameo { width: 170px; height: 220px; } }

@@ -7,7 +7,7 @@ import Dice from '../components/Dice.tsx';
 import Wheel from '../components/Wheel.tsx';
 import DuckRace from '../components/DuckRace.tsx';
 import Icon from '../components/Icon.tsx';
-import Puffin from '../three/Puffin.tsx';
+import Host from '../three/Host.tsx';
 import { reactToDraw } from '../lib/mood.ts';
 import WinBurst from '../components/WinBurst.tsx';
 
@@ -27,7 +27,7 @@ export default function StreamView() {
     return () => window.removeEventListener('resize', fit);
   }, []);
 
-  // The stream window has its own puffin, driven by the same draw state.
+  // The stream window has its own host, driven by the same draw state.
   useEffect(() => reactToDraw(s), [s]);
 
   const diceKey = s.kind === 'shuffle' && s.dice ? s.dice.join('-') + s.commitment : '';
@@ -139,7 +139,7 @@ export default function StreamView() {
             </div>
           </div>
           {body}
-          <Puffin className="stream-puffin" framing="bust" face={-0.4} />
+          <Host className="stream-puffin" framing="bust" face={-0.4} />
           <div className="stream-foot">
             <span>
               <Icon name="shield" size={24} /> Provably fair

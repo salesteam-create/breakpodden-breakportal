@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { sha256 } from '../lib/sha256.ts';
 import DuckPond3D from '../three/DuckPond3D.tsx';
-import { webglOK } from '../three/Puffin.tsx';
+import { webglOK } from '../three/gl.ts';
 
 // The finishing order is decided by the seeded draw before the start.
 // Each duck's path wobbles (so the lead changes) but crosses the line at its

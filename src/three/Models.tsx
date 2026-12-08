@@ -13,7 +13,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { webglOK } from './Puffin.tsx';
+import { webglOK } from './gl.ts';
 
 export type ModelName = 'dice' | 'wheel' | 'duck' | 'jersey' | 'cards' | 'shield' | 'chest' | 'trophy' | 'coin';
 

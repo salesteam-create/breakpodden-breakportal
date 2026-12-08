@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import DiceCSS from './DiceCSS.tsx';
-import { webglOK } from '../three/Puffin.tsx';
+import { webglOK } from '../three/gl.ts';
 
 // BoxGeometry material order is +x, -x, +y, -y, +z, -z. Opposite faces sum to 7.
 const FACE_VALUES = [2, 5, 1, 6, 3, 4];
