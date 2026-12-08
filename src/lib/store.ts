@@ -2,6 +2,7 @@
 // through BroadcastChannel (with a storage-event fallback).
 
 import { useEffect, useState } from 'react';
+import { reactToDraw } from './mood.ts';
 import type { DrawInputs } from './fair.ts';
 import { CHECKLISTS } from './data.ts';
 
@@ -151,6 +152,7 @@ try {
 }
 
 export function publishStream(p: StreamPayload) {
+  reactToDraw(p);
   write(STREAM_KEY, p);
   channel?.postMessage(p);
 }

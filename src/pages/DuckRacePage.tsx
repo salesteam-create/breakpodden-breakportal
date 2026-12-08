@@ -6,7 +6,6 @@ import { newDrawId, openStreamWindow, publishStream, saveDraw, type DrawRecord }
 import DuckRace from '../components/DuckRace.tsx';
 import { FairnessPanel, LogPanel } from '../components/Panels.tsx';
 import Hero from '../components/Hero.tsx';
-import { MEDIA } from '../media.ts';
 import Icon from '../components/Icon.tsx';
 
 const MAX_DUCKS = 50;
@@ -87,7 +86,8 @@ export default function DuckRacePage() {
   return (
     <>
       <Hero
-        image={MEDIA.heroDuck}
+        art="duck"
+        tone="blue"
         vivid
         compact
         badge={{ icon: 'sparkle', label: 'Giveaway' }}

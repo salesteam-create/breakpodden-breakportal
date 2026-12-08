@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { commitmentFor, inputsHash, orderHash, runRace, runShuffleDraw, runWheel, type DrawInputs } from '../lib/fair.ts';
 import { getDraw, listDraws, type DrawRecord } from '../lib/store.ts';
 import Hero from '../components/Hero.tsx';
-import { MEDIA } from '../media.ts';
 import Icon from '../components/Icon.tsx';
 
 const KIND_LABEL: Record<string, string> = { team: 'Team draw', filler: 'Filler draw', wheel: 'Wheel of fortune', duck: 'Duck race' };
@@ -216,7 +215,8 @@ export default function ProofPage({ id }: { id?: string }) {
   return (
     <>
       <Hero
-        image={MEDIA.heroShield}
+        art="shield"
+        tone="violet"
         vivid
         product
         compact

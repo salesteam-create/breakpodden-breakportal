@@ -1,259 +1,168 @@
-import { useEffect, useRef, useState } from 'react';
-import { BREAKS, CHECKLISTS, ORDERS_394, breakBuyers, giveawayEntries, initialPytSlots, kr, uniqueEntrants } from '../lib/data.ts';
-import { fillerPrice, spotsSold, spotsTotal, unsoldValue } from '../lib/breaks.ts';
+import { useState, type CSSProperties, type PointerEvent } from 'react';
+import { TODAY, CHECKLISTS, ORDERS_394, initialPytSlots, kr, giveawayEntries, uniqueEntrants, breakBuyers, type Break } from '../lib/data.ts';
+import { fillerPrice, spotsSold, spotsTotal, unsoldCount, unsoldValue } from '../lib/breaks.ts';
 import { breakInfo } from '../lib/useBreak.ts';
 import { getChecklists, listDraws, openStreamWindow } from '../lib/store.ts';
-import { MEDIA } from '../media.ts';
+import { setMood } from '../lib/mood.ts';
+import { ART, type ArtName, type Tone } from '../art.ts';
+import Puffin from '../three/Puffin.tsx';
 import Icon from '../components/Icon.tsx';
-import Showcase from '../components/Showcase.tsx';
-import { CountUp, HoverVideo, Monogram } from '../components/Media.tsx';
+import { CountUp, Monogram } from '../components/Media.tsx';
 
-// Spots sold per break (sample data, matches the break pages).
-const slots403 = initialPytSlots();
-const SOLD: Record<string, [number, number]> = Object.fromEntries(BREAKS.map((b) => [b.id, [spotsSold(b), spotsTotal(b)]]));
-/** Filler price at the default Y; the break page shows the host's current setting. */
-const fillerFrom = (b: (typeof BREAKS)[number]) => fillerPrice(unsoldValue(b), b.fillerSlots);
-const open403 = slots403.filter((s) => !s.owner).length;
-const HERO: Record<string, { word: string; photo: string }> = {
-  '394': { word: 'Draw night', photo: MEDIA.heroKick },
-  '403': { word: 'Pick & win', photo: MEDIA.heroTrophy },
-  '405': { word: 'Second box', photo: MEDIA.heroKick },
-  '408': { word: 'Late show', photo: MEDIA.heroTrophy },
-};
-const ROTATE_MS = 6000;
 const entries = giveawayEntries().length;
 const ducks = uniqueEntrants().length;
 const teamsInLibrary = Object.values(CHECKLISTS).reduce((a, t) => a + t.length, 0);
-
-const FEATURES = [
-  { href: '#/break/394', tone: 'gold', img: MEDIA.featDice, video: MEDIA.featDiceVid, still: 1.2, title: 'Team draw', text: 'Break #394 · Topps Bundesliga Gold. Every team assigned by a sealed roll.' },
-  { href: '#/break/403', tone: 'red', img: MEDIA.featBall, video: MEDIA.featBallVid, still: 4.8, title: 'Pick your team', text: `Break #403 · Futera World. ${open403} teams still open, fillers from ${fillerFrom(BREAKS[1])} kr.` },
-];
-const SCHEDULE = [
-  { href: '#/break/394', title: 'Break #394 · Topps Bundesliga', image: MEDIA.cardTopps, left: 'Random team', right: `${SOLD['394'][0]}/${SOLD['394'][1]} sold`, progress: SOLD['394'][0] / SOLD['394'][1] },
-  { href: '#/break/403', title: 'Break #403 · Futera World', image: MEDIA.cardFutera, left: 'Pick your team', right: `${SOLD['403'][0]}/${SOLD['403'][1]} sold`, progress: SOLD['403'][0] / SOLD['403'][1] },
-  ...BREAKS.slice(2).map((b) => ({ href: `#/break/${b.id}`, title: `Break #${b.number} · ${b.format === 'random' ? 'Topps Bundesliga' : 'Futera World'}`, image: b.format === 'random' ? MEDIA.cardTopps : MEDIA.cardFutera, left: `${b.format === 'random' ? 'Random team' : 'Pick your team'} · ${b.time}`, right: `${SOLD[b.id][0]}/${SOLD[b.id][1]} sold`, progress: SOLD[b.id][0] / SOLD[b.id][1] })),
-  { href: '#/wheel', title: 'Wheel of fortune', image: MEDIA.cardWheel, left: 'Giveaway', right: `${entries} entries`, progress: 0 },
-  { href: '#/duck', title: 'Duck race', image: MEDIA.cardDuck, left: 'Giveaway', right: `${ducks} ducks`, progress: 0 },
-];
+const slots403 = initialPytSlots();
 // Recent sample orders: the last orders for #394 and the first teams taken in #403.
 const ORDERS = [
-  ...ORDERS_394.slice(-7).reverse().map((o) => ({ who: o.buyer, what: `bought ${o.qty} spot${o.qty > 1 ? 's' : ''}`, where: 'Break #394', tag: o.order })),
+  ...ORDERS_394.slice(-6).reverse().map((o) => ({ who: o.buyer, what: `bought ${o.qty} spot${o.qty > 1 ? 's' : ''}`, where: 'Break #394', tag: o.order })),
   ...slots403.filter((s) => s.owner).slice(0, 4).map((s) => ({ who: s.owner!, what: `took ${s.team}`, where: 'Break #403', tag: kr(s.price) })),
 ];
+const kind = (b: Break) => (b.format === 'random' ? 'Random team' : 'Pick your team');
+
+/** Card that leans towards the pointer, like a game tile picked up off the table. */
+function tilt(e: PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - 0.5) * -10}deg`);
+  e.currentTarget.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 12}deg`);
+}
+const untilt = (e: PointerEvent<HTMLElement>) => {
+  e.currentTarget.style.removeProperty('--rx');
+  e.currentTarget.style.removeProperty('--ry');
+};
 
 export default function Dashboard() {
-  const [fi, setFi] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const rooms = useRef<HTMLDivElement>(null);
-  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const rotating = !paused && !calm;
-
-  useEffect(() => {
-    if (!rotating) return;
-    const t = window.setTimeout(() => setFi((i) => (i + 1) % BREAKS.length), ROTATE_MS);
-    return () => clearTimeout(t);
-  }, [fi, rotating]);
-
+  const [fi, setFi] = useState(() => Math.max(0, TODAY.findIndex((b) => !breakInfo(b).state.locked && breakInfo(b).state.status !== 'done')));
+  const b = TODAY[fi];
+  const st = breakInfo(b).state;
+  const sold = spotsSold(b);
+  const of = spotsTotal(b);
+  const x = unsoldCount(b);
   const draws = listDraws();
-  const b = BREAKS[fi];
-  const [sold, of] = SOLD[b.id] ?? [0, b.spots];
-  const status = breakInfo(b).state;
-  const ready = !status.locked;
-  const hero = HERO[b.id] ?? HERO['394'];
-  const buyers = new Set(BREAKS.flatMap(breakBuyers)).size;
-  const seatsSold = Object.values(SOLD).reduce((a, [s]) => a + s, 0);
-  const seats = Object.values(SOLD).reduce((a, [, o]) => a + o, 0);
-  const pool = BREAKS.reduce((a, x) => a + x.boxPrice, 0);
+  const buyers = new Set(TODAY.flatMap(breakBuyers)).size;
+  const pool = TODAY.reduce((a, t) => a + t.boxPrice, 0);
   const boxes = Object.keys(getChecklists()).length;
-  const scroll = (dir: number) => rooms.current?.scrollBy({ left: dir * 300, behavior: 'smooth' });
+  const ready = TODAY.filter((t) => !breakInfo(t).state.locked && breakInfo(t).state.status !== 'done').length;
+  const random = TODAY.find((t) => t.format === 'random')!;
+  const pyt = TODAY.find((t) => t.format === 'pyt')!;
 
-  const ROOMS = [
-    { href: '#/wheel', img: MEDIA.roomWheel, video: MEDIA.roomWheelVid, still: 0.4, tone: 'gold', badge: 'Giveaway', title: 'Wheel of fortune', meta: [['entries', String(entries)], ['spins', '∞']], cta: 'Spin' },
-    { href: '#/duck', img: MEDIA.roomDuck, video: MEDIA.roomDuckVid, still: 0.6, tone: 'red', badge: 'Giveaway', title: 'Duck race', meta: [['ducks', String(ducks)], ['length', '10 s']], cta: 'Race' },
-    { href: '#/checklists', img: MEDIA.roomBox, video: MEDIA.roomBoxVid, still: 4.2, tone: 'gold', badge: 'Library', title: 'Box checklists', meta: [['boxes', String(boxes)], ['teams', String(teamsInLibrary)]], cta: 'Open' },
-    { href: '#/proofs', img: MEDIA.roomShield, video: MEDIA.roomShieldVid, still: 1, tone: 'red', badge: 'Public', title: 'Fairness proofs', meta: [['hash', 'SHA-256'], ['open', 'yes']], cta: 'Verify' },
+  const GAMES: { href: string; art: ArtName; tone: Tone; title: string; meta: string; cta: string }[] = [
+    { href: `#/break/${random.id}`, art: 'dice', tone: 'violet', title: 'Dice draw', meta: `Break #${random.number} · ${spotsSold(random)} spots`, cta: 'Roll' },
+    { href: `#/break/${pyt.id}`, art: 'jersey', tone: 'lime', title: 'Pick your team', meta: `Break #${pyt.number} · ${unsoldCount(pyt)} teams open`, cta: 'Open board' },
+    { href: '#/wheel', art: 'wheel', tone: 'gold', title: 'Prize wheel', meta: `${entries} entries`, cta: 'Spin' },
+    { href: '#/duck', art: 'duck', tone: 'blue', title: 'Duck race', meta: `${ducks} ducks`, cta: 'Race' },
+    { href: '#/checklists', art: 'cards', tone: 'pink', title: 'Checklists', meta: `${boxes} boxes · ${teamsInLibrary} teams`, cta: 'Browse' },
+    { href: '#/proofs', art: 'shield', tone: 'orange', title: 'Fair proofs', meta: `${draws.length} sealed draws`, cta: 'Verify' },
   ];
 
   return (
-    <div className="neo-dash">
-      <div className="neo-main">
-        <section
-          key={b.id}
-          className="neo-hero reveal-up"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
-          onFocus={() => setPaused(true)}
-          onBlur={() => setPaused(false)}
-        >
-          <img className="neo-hero-img" src={hero.photo} alt="" />
-          <div className="neo-hero-tint" aria-hidden="true" />
-          <div className="neo-hero-body">
-            <div className="neo-pills">
-              <span className="neo-pill live"><i className="live-dot sm" /> {status.label}</span>
-              <span className="neo-pill">{b.format === 'random' ? 'Random team' : 'Pick your team'}</span>
-              <span className="neo-pill">{b.startsAt}</span>
-            </div>
-            <h1 className="neo-title">
-              <span className="neo-grad">{hero.word}</span>
-              <span>{b.title}</span>
+    <div className="pd">
+      <div className="pd-main">
+        <section className="pd-hero" aria-label="Featured break">
+          <div className="pd-hero-floor" aria-hidden="true"><i /><i /><i /></div>
+          <div className="pd-hero-copy">
+            <span className="pd-kicker"><i className="live-dot sm" /> {ready} of {TODAY.length} breaks ready tonight</span>
+            <h1 className="pd-title">
+              <span>Break #{b.number}</span>
+              <em>{b.title}</em>
             </h1>
-            <p className="neo-lede">
-              {b.format === 'random'
-                ? sold === of
-                  ? 'Import the buyers, seal the draw and roll live on stream. Every shuffle is verifiable afterwards.'
-                  : `${of - sold} spots unsold, split into filler slots. The filler winners join the team draw.`
-                : sold === of
-                  ? 'Every team is sold. No filler draw needed.'
-                  : `${of - sold} teams unsold. A sealed filler draw lets ${fillerFrom(b)} kr entries win the rest.`}
-            </p>
-            <div className="neo-actions">
-              <a href={`#/break/${b.id}`} className="btn-neon"><Icon name="play" size={16} weight="fill" /> {ready ? 'Run the draw' : 'Open break'}</a>
-              <button className="btn-glass" onClick={openStreamWindow}><Icon name="live" size={17} /> Stream view</button>
+            <div className="pd-facts">
+              <span><b>{b.time}</b>starts</span>
+              <span><b>{sold}/{of}</b>{b.format === 'random' ? 'spots' : 'teams'} sold</span>
+              <span><b>{x > 0 ? kr(fillerPrice(unsoldValue(b), breakInfo(b).y)) : 'None'}</b>filler price</span>
             </div>
-            <div className="neo-dots" role="tablist" aria-label="Featured break">
-              {BREAKS.map((x, i) => (
-                <button key={x.id} role="tab" aria-selected={i === fi} aria-label={`Break #${x.number}`} className={i === fi ? 'on' : ''} onClick={() => setFi(i)}>
-                  {i === fi && rotating && <i style={{ animationDuration: `${ROTATE_MS}ms` }} />}
+            <p className="pd-lede">
+              {st.status === 'done'
+                ? 'This break is done. The results and the proof are saved.'
+                : st.locked
+                  ? `${x} ${b.format === 'random' ? 'spots' : 'teams'} unsold. The draw unlocks when every filler slot is sold.`
+                  : x > 0
+                    ? 'Fillers are sold out. Run the filler draw first, then the team draw.'
+                    : 'Sold out. Import the buyers, seal the draw and roll live on stream.'}
+            </p>
+            <div className="pd-actions">
+              <a href={`#/break/${b.id}`} className="btn btn-primary btn-lg"><Icon name="play" size={17} weight="fill" /> {st.status === 'done' ? 'See results' : st.locked ? 'Open break' : 'Run the draw'}</a>
+              <button className="btn btn-glass" onClick={openStreamWindow}><Icon name="live" size={17} /> Stream view</button>
+            </div>
+            <div className="pd-pick" role="tablist" aria-label="Tonight's breaks">
+              {TODAY.map((t, i) => (
+                <button key={t.id} role="tab" aria-selected={i === fi} className={i === fi ? 'on' : ''} onClick={() => { setFi(i); setMood('hop', 1100); }}>
+                  <img src={t.image} alt="" />
+                  <span><b>#{t.number}</b><small>{breakInfo(t).state.status === 'done' ? 'Done' : breakInfo(t).state.locked ? 'Fillers' : t.time}</small></span>
                 </button>
               ))}
             </div>
           </div>
-        </section>
-
-        <section className="feat-grid" aria-label="Tonight's breaks">
-          {FEATURES.map((f) => (
-            <a key={f.href} href={f.href} className={`feat t-${f.tone}`}>
-              <span className="feat-txt"><b>{f.title}</b><span>{f.text}</span></span>
-              {calm ? <img src={f.img} alt="" loading="lazy" /> : <HoverVideo src={f.video} poster={f.img} still={f.still} />}
-            </a>
-          ))}
-        </section>
-
-        <a href="#/proofs" className="slim-row">
-          <span className="slim-ic"><Icon name="shield" size={34} weight="fill" /></span>
-          <b>Fairness proofs</b>
-          <span className="slim-txt">Every draw is sealed with a SHA-256 fingerprint before the roll. Anyone can verify it afterwards.</span>
-          <Icon name="arrow" size={16} />
-        </a>
-
-        <section className="ticket reveal-up" aria-label="Tonight in numbers">
-          <div className="tk-face">
-            <div className="tk-top">
-              <span className="tk-live"><i className="live-dot sm" /> Live tonight</span>
-              <span className="tk-admit">Admit all · Doors 20:00</span>
-            </div>
-            <div className="tk-body">
-              <div className="tk-pool">
-                <span className="tk-label">Prize pool on the table</span>
-                <b className="tk-big"><CountUp value={pool} /><small>kr</small></b>
-              </div>
-              <div className="tk-seats" aria-label={`${seatsSold} of ${seats} spots sold`}>
-                <span className="tk-label">Seats taken <em>{seatsSold}/{seats}</em></span>
-                <span className="tk-dots" aria-hidden="true">
-                  {Array.from({ length: seats }, (_, i) => <i key={i} className={i < seatsSold ? 'on' : ''} style={{ animationDelay: `${i * 14}ms` }} />)}
-                </span>
-              </div>
-            </div>
-            <div className="tk-foot">
-              <span><b><CountUp value={buyers} /></b> buyers</span>
-              <span className="tk-sep" aria-hidden="true">✦</span>
-              <span><b>{BREAKS.length}</b> boxes</span>
-              <span className="tk-sep" aria-hidden="true">✦</span>
-              <span><b><CountUp value={draws.length} /></b> draws sealed</span>
-            </div>
-          </div>
-          <div className="tk-stub" aria-hidden="true">
-            <span className="tk-stub-no">{BREAKS.map((x) => `#${x.number}`).join(' · ')}</span>
-            <span className="tk-code">
-              {[3, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2].map((w, i) => <i key={i} style={{ width: w }} />)}
-            </span>
-            <span className="tk-stub-time">20:00</span>
+          <div className="pd-hero-host">
+            <Puffin className="pd-puffin" face={-0.25} onClick={() => setMood('celebrate', 2200)} label="Puffin, the Break Portal host. Click to cheer." />
+            <img className="pd-box" src={b.image} alt={`${b.title} box`} key={b.id} />
           </div>
         </section>
 
-        <section className="neo-rooms">
-          <div className="neo-rooms-head">
-            <div>
-              <span className="neo-kicker">Giveaways and tools</span>
-              <h2 className="neo-h2">Game <span className="neo-grad">rooms</span></h2>
-            </div>
-            <div className="pager">
-              <button className="round-nav" aria-label="Scroll rooms left" onClick={() => scroll(-1)}><Icon name="back" size={16} /></button>
-              <button className="round-nav" aria-label="Scroll rooms right" onClick={() => scroll(1)}><Icon name="arrow" size={16} /></button>
-            </div>
+        <section aria-labelledby="games-h">
+          <div className="pd-head">
+            <h2 id="games-h">Games and tools</h2>
+            <span className="dim">Every draw is sealed before it runs</span>
           </div>
-          <div className="room-row" ref={rooms}>
-            {ROOMS.map((r, i) => (
-              <a key={r.title} href={r.href} className={`room t-${r.tone} reveal-up`} style={{ animationDelay: `${120 + i * 60}ms` }}>
-                <span className="room-badge">{r.badge}</span>
-                <span className="room-art">{calm ? <img src={r.img} alt="" loading="lazy" /> : <HoverVideo src={r.video} poster={r.img} still={r.still} />}</span>
-                <b className="room-title">{r.title}</b>
-                <span className="room-meta">{r.meta.map(([k, v]) => <span key={k}><em>{k}</em>{v}</span>)}</span>
-                <span className="room-cta">{r.cta}</span>
+          <div className="pd-games">
+            {GAMES.map((g, i) => (
+              <a key={g.href} href={g.href} className={`pd-game t-${g.tone}`} style={{ '--d': `${i * 60}ms` } as CSSProperties} onPointerMove={tilt} onPointerLeave={untilt}>
+                <img src={ART[g.art]} alt="" />
+                <b>{g.title}</b>
+                <span className="pd-game-meta">{g.meta}</span>
+                <span className="pd-game-cta">{g.cta} <Icon name="arrow" size={13} /></span>
               </a>
             ))}
           </div>
         </section>
 
-        <section>
-          <div className="neo-rooms-head">
-            <div>
-              <span className="neo-kicker">Tonight</span>
-              <h2 className="neo-h2">On the <span className="neo-grad">schedule</span></h2>
-            </div>
+        <section aria-labelledby="tonight-h">
+          <div className="pd-head">
+            <h2 id="tonight-h">Tonight's line-up</h2>
+            <a href="#/today" className="link sm">All of today <Icon name="arrow" size={13} /></a>
           </div>
-          <div className="scroller">
-            {SCHEDULE.map((s) => (
-              <a key={s.href} href={s.href} className="wide-card">
-                <img src={s.image} alt="" loading="lazy" />
-                <span className="wc-shade" />
-                <span className="wc-body">
-                  <b>{s.title}</b>
-                  <span className="wc-meta"><span>{s.left}</span><span>{s.right}</span></span>
-                  <span className="wc-bar"><i style={{ width: `${Math.max(s.progress, 0) * 100}%` }} /></span>
-                </span>
-              </a>
-            ))}
+          <div className="pd-lineup">
+            {TODAY.map((t) => {
+              const s = breakInfo(t).state;
+              const p = spotsSold(t) / spotsTotal(t);
+              return (
+                <a key={t.id} href={`#/break/${t.id}`} className={`pd-break s-${s.status}${s.locked ? ' locked' : ''}`} onPointerMove={tilt} onPointerLeave={untilt}>
+                  <span className="pd-break-art"><img src={t.image} alt="" /></span>
+                  <span className="pd-break-body">
+                    <span className="pd-break-top"><b>#{t.number}</b><span>{t.time}</span></span>
+                    <span className="pd-break-title">{t.title}</span>
+                    <span className="pd-break-kind">{kind(t)}</span>
+                    <span className="pd-meter" aria-label={`${spotsSold(t)} of ${spotsTotal(t)} sold`}><i style={{ width: `${p * 100}%` }} /></span>
+                    <span className="pd-break-status">{s.locked && <Icon name="lock" size={12} />} {s.label}</span>
+                  </span>
+                </a>
+              );
+            })}
           </div>
-        </section>
-
-        <section className="panel neo-preview">
-          <div className="row-head">
-            <h2>Stream preview</h2>
-            <button className="see-all" onClick={openStreamWindow}>Pop out</button>
-          </div>
-          <div className="preview"><Showcase /></div>
         </section>
       </div>
 
-      <aside className="neo-live" aria-label="Tonight's orders and draws">
-        <div className="live-head">
-          <span className="row"><span className="live-ic"><Icon name="live" size={16} /></span><b>Tonight</b></span>
-          <span className="live-online"><CountUp value={buyers} /> buyers</span>
+      <aside className="pd-rail" aria-label="Tonight's orders and draws">
+        <div className="pd-pool">
+          <span>Boxes on the table tonight</span>
+          <b><CountUp value={pool} format={kr} /></b>
+          <span className="pd-pool-row"><span><b><CountUp value={buyers} /></b> buyers</span><span><b>{TODAY.length}</b> breaks</span><span><b>{draws.length}</b> sealed</span></span>
         </div>
-        <a href="#/wheel" className="promo-card">
-          <span className="promo-art"><span className="prize-tile" aria-hidden="true"><img src={MEDIA.prize} alt="" /></span></span>
-          <span className="promo-txt"><b>Rain of prizes</b><span>Every purchase tonight is a ticket in the giveaway wheel.</span></span>
-        </a>
-        <div className="feed-list">
+        <div className="pd-feed">
+          <div className="pd-feed-head"><b>Latest</b><span className="dim">sample orders</span></div>
           {draws.slice(0, 3).map((d) => (
-            <a key={d.id} href={`#/proof/${d.id}`} className="feed-item proof">
-              <span className="fi-av proof-av"><Icon name="seal" size={15} weight="fill" /></span>
-              <span className="fi-txt"><b>{d.title}</b><span>{d.voided ? 'Voided' : d.revealed ? 'Verifiable' : 'Sealed'} · {d.id}</span></span>
+            <a key={d.id} href={`#/proof/${d.id}`} className="pd-feed-item proof">
+              <span className="pd-av seal"><Icon name="seal" size={15} weight="fill" /></span>
+              <span className="pd-feed-txt"><b>{d.title}</b><span>{d.voided ? 'Voided' : d.revealed ? 'Verifiable' : 'Sealed'} · {d.id}</span></span>
             </a>
           ))}
           {ORDERS.map((o, i) => (
-            <div key={i} className="feed-item" style={{ animationDelay: `${200 + i * 60}ms` }}>
-              <span className="fi-av crest-av"><Monogram name={o.who} /></span>
-              <span className="fi-txt"><b>{o.who}</b><span>{o.what} · {o.where}</span></span>
-              <span className="fi-time">{o.tag}</span>
+            <div key={i} className="pd-feed-item" style={{ '--d': `${200 + i * 50}ms` } as CSSProperties}>
+              <span className="pd-av"><Monogram name={o.who} /></span>
+              <span className="pd-feed-txt"><b>{o.who}</b><span>{o.what} · {o.where}</span></span>
+              <span className="pd-feed-tag">{o.tag}</span>
             </div>
           ))}
-        </div>
-        <div className="live-foot">
-          <span>Prize pool tonight</span>
-          <b className="neo-grad"><CountUp value={pool} format={kr} /></b>
         </div>
       </aside>
     </div>

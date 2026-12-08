@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { getChecklists, saveChecklists } from '../lib/store.ts';
 import Hero from '../components/Hero.tsx';
-import { MEDIA } from '../media.ts';
 import Icon from '../components/Icon.tsx';
 
 /** Box checklist library: the team list that loads when a host picks a box. */
@@ -61,7 +60,8 @@ export default function ChecklistsPage() {
   return (
     <>
       <Hero
-        image={MEDIA.heroBox}
+        art="cards"
+        tone="pink"
         vivid
         product
         compact

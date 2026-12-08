@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import Icon, { type IconName } from './Icon.tsx';
+import { ART, type ArtName, type Tone } from '../art.ts';
 
 interface Props {
-  image: string;
+  art: ArtName;
+  tone?: Tone;
   badge?: { icon: IconName; label: string };
   chips?: ReactNode;
   title: ReactNode;
@@ -12,16 +14,20 @@ interface Props {
   aside?: ReactNode;
   tabs?: ReactNode;
   compact?: boolean;
+  /** Kept for older callers; the stage look replaced the photo variants. */
   vivid?: boolean;
   product?: boolean;
 }
 
-/** Photo banner at the top of each room: badge, chips, display title, facts and actions. */
-export default function Hero({ image, badge, chips, title, lede, stats, actions, aside, tabs, compact, vivid, product }: Props) {
+/** Stage banner at the top of each room: a floating 3D object, badge, chips, title, facts and actions. */
+export default function Hero({ art, tone = 'violet', badge, chips, title, lede, stats, actions, aside, tabs, compact }: Props) {
   return (
-    <section className={`hero${compact ? ' compact' : ''}${vivid ? ' vivid' : ''}${product ? ' product' : ''}`}>
-      <img className="hero-img" src={image} alt="" />
-      <div className="hero-shade" aria-hidden="true" />
+    <section className={`hero play-hero t-${tone}${compact ? ' compact' : ''}`}>
+      <div className="hero-stage" aria-hidden="true">
+        <i className="orb o1" /><i className="orb o2" /><i className="spark s1" /><i className="spark s2" /><i className="spark s3" />
+        <img className="hero-art" src={ART[art]} alt="" />
+        <i className="hero-art-shadow" />
+      </div>
       <div className="hero-body">
         {badge && <span className="hero-badge"><Icon name={badge.icon} size={14} weight="fill" /> {badge.label}</span>}
         {chips && <div className="hero-chips">{chips}</div>}

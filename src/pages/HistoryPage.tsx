@@ -4,7 +4,6 @@ import { listDraws, useStoreVersion, type DrawRecord } from '../lib/store.ts';
 import { downloadCsv } from '../components/Panels.tsx';
 import Hero from '../components/Hero.tsx';
 import Icon from '../components/Icon.tsx';
-import { MEDIA } from '../media.ts';
 
 interface Row { b: Break; team: DrawRecord | null; filler: DrawRecord | null; voided: number }
 
@@ -50,7 +49,8 @@ export default function HistoryPage() {
   return (
     <>
       <Hero
-        image={MEDIA.heroShield}
+        art="cards"
+        tone="orange"
         compact
         badge={{ icon: 'history', label: 'History' }}
         title="Break history"

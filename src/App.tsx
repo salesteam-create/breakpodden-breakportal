@@ -18,8 +18,22 @@ import ChecklistsPage from './pages/ChecklistsPage.tsx';
 import StreamView from './pages/StreamView.tsx';
 import TodayPage from './pages/TodayPage.tsx';
 import HistoryPage from './pages/HistoryPage.tsx';
+import Companion from './components/Companion.tsx';
 
 seedHistory();
+
+/** True when the sidebar is docked (wider than the drawer breakpoint). */
+function useWide() {
+  const q = '(min-width: 1081px)';
+  const [wide, setWide] = useState(() => matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 
 interface Target { href: string; label: string; meta: string; icon: IconName }
 
@@ -128,6 +142,7 @@ export default function App() {
   const [drawer, setDrawer] = useState(false);
   const { theme, toggle } = useTheme();
   useStoreVersion();
+  const wide = useWide();
   useEffect(() => setDrawer(false), [section, id]);
 
   // The pop-out stream window renders on its own, without the portal shell.
@@ -194,6 +209,7 @@ export default function App() {
             </button>
           </div>
         </nav>
+        {section !== '' && wide && <Companion section={section} docked />}
         <button
           className="nav-item sb-reset"
           onClick={() => { if (confirm('Reset the demo? All draws and proofs on this device are cleared.')) resetDemo(); }}
@@ -202,6 +218,7 @@ export default function App() {
           <span>Reset demo</span>
         </button>
       </aside>
+      {section !== '' && !wide && <Companion section={section} />}
       <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
 
       <div className="main">

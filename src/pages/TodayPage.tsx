@@ -4,7 +4,6 @@ import { breakInfo, useBreak } from '../lib/useBreak.ts';
 import { useStoreVersion } from '../lib/store.ts';
 import Hero from '../components/Hero.tsx';
 import Icon from '../components/Icon.tsx';
-import { MEDIA } from '../media.ts';
 
 const dateLabel = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -46,7 +45,8 @@ export default function TodayPage() {
   return (
     <>
       <Hero
-        image={MEDIA.heroKick}
+        art="jersey"
+        tone="orange"
         compact
         badge={{ icon: 'calendar', label: 'Today' }}
         title="Today's breaks"

@@ -11,7 +11,6 @@ import { RollProgress, ShuffleModeControl, VoidButton } from '../components/Draw
 import Icon from '../components/Icon.tsx';
 import Hero from '../components/Hero.tsx';
 import { AvatarStack } from '../components/Media.tsx';
-import { MEDIA } from '../media.ts';
 
 const STEPS = ['Open spots', 'Seal draw', 'Roll and shuffle', 'Reveal winners', 'Assign teams'];
 type Assign = 'draw' | 'choose';
@@ -112,7 +111,8 @@ export default function PytBreak({ brk }: { brk: Break }) {
   return (
     <>
       <Hero
-        image={MEDIA.heroFutera}
+        art="jersey"
+        tone="lime"
         vivid
         product
         compact

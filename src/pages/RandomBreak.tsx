@@ -11,7 +11,6 @@ import { FillerLock, FillerPanel } from '../components/FillerPanel.tsx';
 import Icon from '../components/Icon.tsx';
 import Hero from '../components/Hero.tsx';
 import { AvatarStack } from '../components/Media.tsx';
-import { MEDIA } from '../media.ts';
 
 type Log = { at: number; text: string }[];
 type Info = ReturnType<typeof useBreak>;
@@ -54,7 +53,8 @@ export default function RandomBreak({ brk }: { brk: Break }) {
   return (
     <>
       <Hero
-        image={MEDIA.heroTopps}
+        art="dice"
+        tone="violet"
         vivid
         product
         compact

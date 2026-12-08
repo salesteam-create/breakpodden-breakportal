@@ -6,12 +6,12 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { WORKSPACE } from '../lib/workspace.ts';
 
-// Onyx, crimson, gold and charcoal segments with matching ink.
+// Violet, lime, night and gold segments with matching ink.
 const TONES = [
-  { id: 'onyx', inner: '#050506', outer: '#1d1e24', ink: '#e9c766' },
-  { id: 'crimson', inner: '#3d040b', outer: '#b3121f', ink: '#ffe7a8' },
-  { id: 'gold', inner: '#7a5a14', outer: '#f1cf6e', ink: '#1a1203' },
-  { id: 'char', inner: '#101014', outer: '#34353d', ink: '#f6dc8c' },
+  { id: 'violet', inner: '#26104f', outer: '#7247f5', ink: '#ffffff' },
+  { id: 'lime', inner: '#3c6200', outer: '#b6ff3b', ink: '#120a26' },
+  { id: 'night', inner: '#07040f', outer: '#241845', ink: '#b6ff3b' },
+  { id: 'gold', inner: '#7a4d06', outer: '#ffc93c', ink: '#1a1203' },
 ];
 const BULBS = 36;
 const DUST = 22;
@@ -138,8 +138,8 @@ export default function Wheel({ entries, rotation, size = 520, instant, spinning
                   transform={`rotate(${mid} ${c} ${c}) rotate(90 ${c} ${c - r + 20})`}
                   fill={TONES[tone].ink}
                   fontSize={fontSize}
-                  fontFamily="Manrope, sans-serif"
-                  fontWeight="700"
+                  fontFamily="Nunito, Manrope, sans-serif"
+                  fontWeight="800"
                   letterSpacing=".02em"
                   dominantBaseline="middle"
                 >

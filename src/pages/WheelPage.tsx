@@ -7,7 +7,6 @@ import { FairnessPanel, LogPanel } from '../components/Panels.tsx';
 import EntryEditor from '../components/EntryEditor.tsx';
 import Hero from '../components/Hero.tsx';
 import Icon from '../components/Icon.tsx';
-import { MEDIA } from '../media.ts';
 
 const SPIN_MS = 6400;
 
@@ -109,7 +108,8 @@ export default function WheelPage() {
   return (
     <>
       <Hero
-        image={MEDIA.heroWheel}
+        art="wheel"
+        tone="gold"
         vivid
         compact
         badge={{ icon: 'sparkle', label: 'Giveaway' }}
