@@ -29,7 +29,7 @@ export interface Stage {
 
 export function createStage(
   el: HTMLElement,
-  opts: { fov?: number; bloom?: number; threshold?: number; backdrop?: number; exposure?: number; onResize?: (w: number, h: number, cam: THREE.PerspectiveCamera) => void } = {},
+  opts: { fov?: number; keepBackground?: boolean; bloom?: number; threshold?: number; backdrop?: number; exposure?: number; onResize?: (w: number, h: number, cam: THREE.PerspectiveCamera) => void } = {},
 ): Stage {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -50,6 +50,7 @@ export function createStage(
     if (!alive) return;
     envRT = pmrem.fromEquirectangular(tex);
     scene.environment = envRT.texture;
+    if (opts.keepBackground) return;
     scene.background = tex;
     scene.backgroundBlurriness = 0.32;
     scene.backgroundIntensity = opts.backdrop ?? 0.45;

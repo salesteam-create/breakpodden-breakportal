@@ -59,10 +59,10 @@ export default function WheelSVG({ entries, rotation, size = 520, instant, spinn
     let last = -1;
     const loop = () => {
       const a = liveAngle(svgRef.current!);
-      const idx = Math.floor(((((-a) % 360) + 360) % 360) / seg);
+      const idx = Math.floor(((((90 - a) % 360) + 360) % 360) / seg); // pointer on the right
       if (idx !== last && last !== -1) {
         pointerRef.current?.animate(
-          [{ transform: 'translateX(-50%) rotate(-16deg)' }, { transform: 'translateX(-50%) rotate(0deg)' }],
+          [{ transform: 'translateY(-50%) rotate(74deg)' }, { transform: 'translateY(-50%) rotate(90deg)' }],
           { duration: 140, easing: 'cubic-bezier(.3,1.6,.5,1)' },
         );
       }
@@ -87,7 +87,7 @@ export default function WheelSVG({ entries, rotation, size = 520, instant, spinn
     <div className="wheel-stage">
       <div className={`wheel-wrap${spinning ? ' is-spinning' : ''}`} style={{ width: size, maxWidth: '100%' }}>
         <div className="wheel-rays" aria-hidden="true" />
-        <div ref={pointerRef} className="wheel-pointer" style={{ width: size * 0.09, height: size * 0.13 }}>
+        <div ref={pointerRef} className="wheel-pointer at-right" style={{ width: size * 0.09, height: size * 0.13 }}>
           <svg viewBox="0 0 40 58" width="100%" height="100%">
             <defs>
               <linearGradient id={`pf-${uid}`} x1="0" x2="1" y1="0" y2="1">

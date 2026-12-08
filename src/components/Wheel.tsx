@@ -9,14 +9,16 @@ import WheelSVG from './WheelSVG.tsx';
 import { webglOK } from '../three/Puffin.tsx';
 import { bezier, createStage, gloss, gold } from '../three/stage.ts';
 import { play } from '../lib/sfx.ts';
-import { WORKSPACE } from '../lib/workspace.ts';
 
+// Game-show palette: alternating electric blue and violet, the winning slice turns gold.
 const TONES = [
-  { inner: '#26104f', outer: '#7247f5', ink: '#ffffff' },
-  { inner: '#3c6200', outer: '#b6ff3b', ink: '#120a26' },
-  { inner: '#07040f', outer: '#2c1d55', ink: '#b6ff3b' },
-  { inner: '#7a4d06', outer: '#ffc93c', ink: '#1a1203' },
+  { inner: '#0b1272', outer: '#2563ff', ink: '#ffffff' },
+  { inner: '#2a0680', outer: '#9327ff', ink: '#ffffff' },
 ];
+const ODD = { inner: '#160b7a', outer: '#5a3cff', ink: '#ffffff' };
+const GOLD = { inner: '#c24400', outer: '#ffb000', ink: '#3a1200' };
+/** Where the pointer sits, in degrees clockwise from the top. */
+export const POINTER_DEG = 90;
 const EASE = bezier(0.12, 0.62, 0.08, 1);
 const R = 2.4;
 const BULBS = 32;
@@ -39,7 +41,7 @@ export default function Wheel(props: Props) {
   return gl ? <Wheel3D {...props} /> : <WheelSVG {...props} />;
 }
 
-function paintFace(canvas: HTMLCanvasElement, entries: string[]) {
+function paintFace(canvas: HTMLCanvasElement, entries: string[], win: number | null = null) {
   const x = canvas.getContext('2d')!;
   const c = TEX / 2;
   const r = c - 4;
@@ -47,7 +49,7 @@ function paintFace(canvas: HTMLCanvasElement, entries: string[]) {
   const seg = (Math.PI * 2) / n;
   x.clearRect(0, 0, TEX, TEX);
   for (let i = 0; i < n; i++) {
-    const tone = n % TONES.length === 1 && i === n - 1 ? TONES[1] : TONES[i % TONES.length];
+    const tone = i === win ? GOLD : n % 2 === 1 && i === n - 1 ? ODD : TONES[i % 2];
     // Canvas angles run clockwise from +x; the wheel's run clockwise from the top.
     const a0 = i * seg - Math.PI / 2;
     const g = x.createRadialGradient(c, c, r * 0.12, c, c, r);
@@ -59,7 +61,7 @@ function paintFace(canvas: HTMLCanvasElement, entries: string[]) {
     x.closePath();
     x.fillStyle = g;
     x.fill();
-    x.strokeStyle = 'rgba(255, 214, 120, .75)';
+    x.strokeStyle = 'rgba(170, 220, 255, .6)';
     x.lineWidth = n > 40 ? 3 : 6;
     x.stroke();
     const name = entries[i] ?? '';
@@ -67,15 +69,15 @@ function paintFace(canvas: HTMLCanvasElement, entries: string[]) {
     const fs = Math.max(22, Math.min(78, arc * 0.62));
     x.save();
     x.translate(c, c);
-    x.rotate(i * seg + seg / 2);
-    x.translate(0, -r * 0.93);
-    x.rotate(Math.PI / 2);
-    x.font = `800 ${fs}px Nunito, Manrope, sans-serif`;
+    // x-axis points outward along the slice, so the name at the right-hand pointer reads left to right.
+    x.rotate(i * seg + seg / 2 - Math.PI / 2);
+    x.font = `800 ${fs}px Rubik, Nunito, sans-serif`;
     x.textBaseline = 'middle';
+    x.textAlign = 'right';
     x.fillStyle = tone.ink;
-    x.shadowColor = 'rgba(0,0,0,.35)';
+    x.shadowColor = i === win ? 'rgba(255,240,200,.6)' : 'rgba(0,0,20,.55)';
     x.shadowBlur = 6;
-    x.fillText(name.length > 14 ? `${name.slice(0, 13)}…` : name, 0, 0, r * 0.66);
+    x.fillText(name.length > 14 ? `${name.slice(0, 13)}…` : name, r * 0.92, 0, r * 0.66);
     x.restore();
   }
   // Soft inner shading for depth.
@@ -87,6 +89,40 @@ function paintFace(canvas: HTMLCanvasElement, entries: string[]) {
   x.beginPath();
   x.arc(c, c, r, 0, Math.PI * 2);
   x.fill();
+  x.strokeStyle = 'rgba(140, 210, 255, .9)';
+  x.lineWidth = 10;
+  x.beginPath();
+  x.arc(c, c, r - 6, 0, Math.PI * 2);
+  x.stroke();
+}
+
+/** Deep blue game-show backdrop with soft spotlight beams. */
+function backdrop() {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 512;
+  const x = cv.getContext('2d')!;
+  const g = x.createRadialGradient(256, 230, 20, 256, 256, 380);
+  g.addColorStop(0, '#3a3df0');
+  g.addColorStop(0.45, '#1a1f9a');
+  g.addColorStop(1, '#070a3a');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 512, 512);
+  x.globalCompositeOperation = 'lighter';
+  for (const [cx, a] of [[90, 0.5], [422, -0.5]] as const) {
+    const b = x.createLinearGradient(cx, 0, 256, 420);
+    b.addColorStop(0, 'rgba(120,170,255,.22)');
+    b.addColorStop(1, 'rgba(120,170,255,0)');
+    x.fillStyle = b;
+    x.beginPath();
+    x.moveTo(cx - 18, -10);
+    x.lineTo(cx + 18, -10);
+    x.lineTo(256 + a * 40 + 90, 512);
+    x.lineTo(256 + a * 40 - 90, 512);
+    x.fill();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = null, duration = 6200 }: Props) {
@@ -96,25 +132,27 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
 
   useEffect(() => {
     const el = host.current!;
-    const stage = createStage(el, { fov: 30, bloom: 0.5, threshold: 0.92, exposure: 0.9 });
+    const stage = createStage(el, { fov: 30, bloom: 0.55, threshold: 0.9, exposure: 0.95, keepBackground: true });
     const { scene, camera } = stage;
-    camera.position.set(0, 0.5, 12.2);
+    const bg = backdrop();
+    scene.background = bg;
+    const CAM_Z = 13.2;
+    camera.position.set(0, 0, CAM_Z);
     camera.lookAt(0, 0, 0);
 
     const key = new THREE.SpotLight(0xfff0d8, 38, 30, 0.5, 0.7, 1.2);
     key.position.set(2.5, 6, 7);
     key.castShadow = true;
     scene.add(key, new THREE.AmbientLight(0x6a4bff, 0.6));
-    const rimL = new THREE.PointLight(0xb6ff3b, 18, 12);
+    const rimL = new THREE.PointLight(0x4fa3ff, 18, 12);
     rimL.position.set(-4.5, 1, 2);
-    const rimR = new THREE.PointLight(0xff4fa3, 18, 12);
+    const rimR = new THREE.PointLight(0xb04dff, 18, 12);
     rimR.position.set(4.5, 2, 2);
     scene.add(rimL, rimR);
 
     // The whole machine leans back a little, like a showroom wheel.
     const machine = new THREE.Group();
-    machine.rotation.x = -0.12;
-    machine.position.y = 0.35;
+    machine.rotation.x = -0.06;
     scene.add(machine);
 
     // Spinning part: face, pegs and the winner glow.
@@ -127,7 +165,7 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
     faceTex.anisotropy = 8;
     const face = new THREE.Mesh(
       new THREE.CircleGeometry(R, 128),
-      new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: 0.55, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.12, envMapIntensity: 0.35 }),
+      new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: 0.6, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.15, envMapIntensity: 0.15 }),
     );
     face.position.z = 0.09;
     spin.add(face);
@@ -140,7 +178,7 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
     const pegMat = gold(0.18);
     const glow = new THREE.Mesh(
       new THREE.RingGeometry(R * 0.2, R * 0.995, 48, 1, 0, 1),
-      new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0xff9a1f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     glow.position.z = 0.1;
     spin.add(glow);
@@ -152,6 +190,30 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
     rimBack.rotation.x = Math.PI / 2;
     rimBack.position.z = -0.18;
     machine.add(rimBack);
+    // Outer navy console ring with a neon edge and chase ticks, like a game-show wheel.
+    const OUT = R + 0.88;
+    const console_ = new THREE.Mesh(new THREE.CylinderGeometry(OUT, OUT + 0.05, 0.36, 128), gloss(0x0c1258, 0.35));
+    console_.rotation.x = Math.PI / 2;
+    console_.position.z = -0.36;
+    machine.add(console_);
+    const neon = new THREE.Mesh(new THREE.TorusGeometry(OUT, 0.045, 12, 200), new THREE.MeshStandardMaterial({ color: 0x9fd0ff, emissive: 0x3d8bff, emissiveIntensity: 2.4 }));
+    neon.position.z = -0.17;
+    machine.add(neon);
+    const neonIn = new THREE.Mesh(new THREE.TorusGeometry(R + 0.36, 0.025, 10, 200), new THREE.MeshStandardMaterial({ color: 0xc9a2ff, emissive: 0x8a4dff, emissiveIntensity: 1.8 }));
+    neonIn.position.z = -0.02;
+    machine.add(neonIn);
+    const TICKS = 60;
+    const tickGeo = new THREE.BoxGeometry(0.2, 0.06, 0.04);
+    const ticks: THREE.MeshStandardMaterial[] = [];
+    for (let i = 0; i < TICKS; i++) {
+      const a = (i / TICKS) * Math.PI * 2;
+      const m = new THREE.MeshStandardMaterial({ color: 0x2a3bb0, emissive: 0x3d6bff, emissiveIntensity: 0.4 });
+      ticks.push(m);
+      const tk = new THREE.Mesh(tickGeo, m);
+      tk.position.set(Math.cos(a) * (R + 0.62), Math.sin(a) * (R + 0.62), -0.16);
+      tk.rotation.z = a;
+      machine.add(tk);
+    }
     const bulbGeo = new THREE.SphereGeometry(0.075, 16, 12);
     const bulbs: THREE.MeshStandardMaterial[] = [];
     for (let i = 0; i < BULBS; i++) {
@@ -162,7 +224,7 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
       b.position.set(Math.sin(a) * (R + 0.13), Math.cos(a) * (R + 0.13), 0.16);
       machine.add(b);
     }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.15, R * 0.17, 0.3, 64), gold(0.16));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.19, 0.3, 64), gloss(0xff7a10, 0.25));
     hub.rotation.x = Math.PI / 2;
     hub.position.z = 0.2;
     machine.add(hub);
@@ -170,21 +232,33 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
     logoCanvas.width = logoCanvas.height = 256;
     const logoTex = new THREE.CanvasTexture(logoCanvas);
     logoTex.colorSpace = THREE.SRGBColorSpace;
-    const hubCap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.125, 64), new THREE.MeshPhysicalMaterial({ map: logoTex, roughness: 0.3, clearcoat: 1 }));
+    const hubCap = new THREE.Mesh(new THREE.CircleGeometry(R * 0.155, 64), new THREE.MeshPhysicalMaterial({ map: logoTex, roughness: 0.3, clearcoat: 1, emissive: 0xff7a10, emissiveIntensity: 0.15 }));
+    const hubRing = new THREE.Mesh(new THREE.TorusGeometry(R * 0.19, 0.04, 12, 96), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffa21f, emissiveIntensity: 2.2 }));
+    hubRing.position.z = 0.33;
+    machine.add(hubRing);
     hubCap.position.z = 0.36;
     machine.add(hubCap);
-    const logo = new Image();
-    logo.onload = () => {
+    const paintHub = () => {
       const x = logoCanvas.getContext('2d')!;
-      const g = x.createRadialGradient(110, 100, 10, 128, 128, 128);
-      g.addColorStop(0, '#3a2a7a');
-      g.addColorStop(1, '#0d0726');
+      const g = x.createRadialGradient(100, 90, 10, 128, 128, 128);
+      g.addColorStop(0, '#ffd36b');
+      g.addColorStop(0.55, '#ff8a1a');
+      g.addColorStop(1, '#d44a00');
       x.fillStyle = g;
       x.fillRect(0, 0, 256, 256);
-      x.drawImage(logo, 58, 62, 140, 130);
+      x.fillStyle = '#ffffff';
+      x.shadowColor = 'rgba(120,30,0,.7)';
+      x.shadowOffsetY = 4;
+      x.shadowBlur = 4;
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.font = 'italic 800 66px Rubik, sans-serif';
+      x.fillText('SPIN', 128, 98);
+      x.fillText('WIN', 128, 160);
       logoTex.needsUpdate = true;
     };
-    logo.src = WORKSPACE.logoMark;
+    paintHub();
+    void document.fonts?.load('italic 800 66px Rubik').then(paintHub);
 
     const pointer = new THREE.Group();
     const shape = new THREE.Shape();
@@ -192,45 +266,34 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
     shape.lineTo(-0.3, 0.02);
     shape.absarc(0, 0.06, 0.3, Math.PI, 0, true);
     shape.lineTo(0, -0.62);
-    const tip = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 4 }), gold(0.15));
+    const tip = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 4 }), new THREE.MeshPhysicalMaterial({ color: 0xff3324, emissive: 0xb01400, emissiveIntensity: 0.45, roughness: 0.25, clearcoat: 1 }));
     tip.position.set(0, -0.06, -0.07);
-    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xff2d55, emissive: 0x7a0019, emissiveIntensity: 1.2, roughness: 0.05, transmission: 0.2, clearcoat: 1 }));
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xfff4d0, emissive: 0xffc23a, emissiveIntensity: 1.6, roughness: 0.05, clearcoat: 1 }));
     gem.position.set(0, 0.06, 0.12);
     // Pivot near the top so the flap swings like a real flapper.
     const flap = new THREE.Group();
     flap.add(tip, gem);
     flap.position.y = -0.1;
     pointer.add(flap);
-    pointer.position.set(0, R + 0.42, 0.34);
+    pointer.position.set(R + 0.46, 0, 0.34);
+    pointer.rotation.z = -Math.PI / 2;
     machine.add(pointer);
 
-    const standMat = gloss(0x5a2fe0, 0.25);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.6, 48), standMat);
-    post.position.set(0, -R - 0.9, -0.35);
-    machine.add(post);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 0.32, 64), standMat);
-    base.position.set(0, -R - 1.7, -0.35);
-    base.receiveShadow = true;
-    machine.add(base);
-    const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(1.98, 0.05, 12, 96), gold(0.2));
-    baseTrim.rotation.x = Math.PI / 2;
-    baseTrim.position.set(0, -R - 1.54, -0.35);
-    machine.add(baseTrim);
 
     // Coin burst when a winner lands.
     const coins = new THREE.Group();
     machine.add(coins);
     const coinGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.025, 24);
-    const coinMat = gold(0.18);
+    const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc53d, metalness: 0.85, roughness: 0.25, emissive: 0x8a5200, emissiveIntensity: 0.5 });
     let burst: { m: THREE.Mesh; v: THREE.Vector3; s: THREE.Vector3 }[] = [];
     const fireBurst = () => {
       coins.clear();
       burst = Array.from({ length: 36 }, (_, i) => {
         const m = new THREE.Mesh(coinGeo, coinMat);
-        m.position.set(0, R + 0.3, 0.5);
+        m.position.set(R + 0.3, 0, 0.5);
         coins.add(m);
         const a = (i / 36) * Math.PI * 2;
-        return { m, v: new THREE.Vector3(Math.cos(a) * (2 + (i % 5) * 0.5), 3 + (i % 7) * 0.5, 1 + (i % 3)), s: new THREE.Vector3((i % 4) + 2, (i % 3) + 3, 1) };
+        return { m, v: new THREE.Vector3(Math.cos(a) * (2 + (i % 5) * 0.5) - 1, 3 + (i % 7) * 0.5, 1 + (i % 3)), s: new THREE.Vector3((i % 4) + 2, (i % 3) + 3, 1) };
       });
     };
 
@@ -241,14 +304,18 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
     let lastIdx = -1;
     let kick = 0;
     let winIdx: number | null = null;
+    let names: string[] = [];
+    let pop = 0;
+    let push = 0;
     let lastTickSound = 0;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     api.current = {
       setEntries: (e) => {
+        names = e;
         n = Math.max(e.length, 1);
         segRad = (Math.PI * 2) / n;
-        paintFace(canvas, e);
+        paintFace(canvas, e, winIdx);
         faceTex.needsUpdate = true;
         pegs.clear();
         if (n > 1 && n <= 90) {
@@ -260,15 +327,15 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
             pegs.add(p);
           }
         }
-        void document.fonts?.load('800 40px Nunito').then(() => { paintFace(canvas, e); faceTex.needsUpdate = true; });
+        void document.fonts?.load('800 40px Rubik').then(() => { paintFace(canvas, names, winIdx); faceTex.needsUpdate = true; });
       },
       spinTo: (deg, snap, ms) => {
         if (snap || calm || ms <= 0) { tween = null; cur = deg; return; }
         tween = { from: cur, to: deg, t0: performance.now(), ms };
       },
       setWinner: (i) => {
-        if (i !== null && winIdx !== i) fireBurst();
-        winIdx = i;
+        if (i !== null && winIdx !== i) { fireBurst(); pop = 1; }
+        if (winIdx !== i) { winIdx = i; paintFace(canvas, names, i); faceTex.needsUpdate = true; }
         if (i === null) return;
         // Ring sectors run counter-clockwise from +x; segments run clockwise from the top.
         glow.geometry.dispose();
@@ -283,7 +350,7 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
         if (u >= 1) tween = null;
       }
       spin.rotation.z = (-cur * Math.PI) / 180;
-      const idx = Math.floor(((((-cur) % 360) + 360) % 360) / (360 / n));
+      const idx = Math.floor(((((POINTER_DEG - cur) % 360) + 360) % 360) / (360 / n));
       if (idx !== lastIdx && lastIdx !== -1 && tween) {
         kick = 1;
         const now = performance.now();
@@ -297,7 +364,7 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
         const on = spinningNow ? Math.sin(t * 18 + i * 0.8) > 0 : (Math.floor(t * 2) + i) % 2 === 0;
         m.emissiveIntensity = calm ? 1.4 : on ? 2.6 : 0.35;
       });
-      (glow.material as THREE.MeshBasicMaterial).opacity = winIdx !== null && !spinningNow ? 0.28 + Math.sin(t * 5) * 0.14 : 0;
+      (glow.material as THREE.MeshBasicMaterial).opacity = winIdx !== null && !spinningNow ? 0.14 + Math.sin(t * 5) * 0.1 : 0;
       if (burst.length) {
         burst.forEach((b) => {
           b.v.y -= 9.8 * dt;
@@ -307,10 +374,23 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
         });
         if (burst[0].m.position.y < -8) { burst = []; coins.clear(); }
       }
+      // Camera pushes in while it spins and eases back as it settles; the wheel pops on a win.
+      let want = 0;
+      if (tween && !calm) { const u = Math.min(1, (performance.now() - tween.t0) / tween.ms); want = Math.sin(Math.min(1, u * 1.25) * Math.PI) ** 0.7; }
+      push += (want - push) * Math.min(1, dt * 3);
+      pop = Math.max(0, pop - dt * 1.6);
+      const bump = calm ? 0 : Math.sin((1 - pop) * Math.PI * 3) * pop * 0.06;
+      camera.position.set(push * 0.9, -push * 0.3, CAM_Z - push * 2.6);
+      camera.lookAt(push * 0.9, 0, 0);
+      machine.scale.setScalar(1 + bump);
+      ticks.forEach((m, i) => {
+        const chase = spinningNow ? (Math.sin(t * 22 - i * 0.6) > 0.3 ? 2.4 : 0.3) : winIdx !== null ? 1.2 + Math.sin(t * 6 + i) * 0.9 : 0.45 + Math.sin(t * 1.5 + i * 0.3) * 0.15;
+        m.emissiveIntensity = calm ? 0.6 : chase;
+      });
       machine.rotation.y = calm ? 0 : Math.sin(t * 0.4) * 0.05;
     });
 
-    return () => { api.current = null; stage.dispose(); };
+    return () => { api.current = null; bg.dispose(); stage.dispose(); };
   }, []);
 
   useEffect(() => { api.current?.setEntries(entries); }, [entries.join('\u0001')]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -325,10 +405,10 @@ function Wheel3D({ entries, rotation, size = 520, instant, spinning, winner = nu
   );
 }
 
-/** Rotation that lands segment `index` under the top pointer, after several full turns. */
+/** Rotation that lands segment `index` under the pointer (on the right), after several full turns. */
 export function landingRotation(current: number, index: number, count: number, jitter: number) {
   const seg = 360 / count;
-  const target = -((index + 0.5) * seg + jitter * seg * 0.35);
+  const target = POINTER_DEG - ((index + 0.5) * seg + jitter * seg * 0.35);
   const base = current + 360 * 7;
   const delta = (((target - base) % 360) + 360) % 360;
   return base + delta;
