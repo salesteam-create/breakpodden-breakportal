@@ -1,4 +1,5 @@
 import { play } from './sfx.ts';
+import { celebrate } from './win.ts';
 
 // The puffin's mood, shared across the app. Draw screens publish what is
 // happening (rolling, spinning, revealed) and every puffin on screen reacts.
@@ -35,6 +36,9 @@ interface DrawState {
   startedAt?: number | null;
   duration?: number;
   order?: string[];
+  left?: string[];
+  title?: string;
+  subtitle?: string;
   round?: number;
 }
 
@@ -58,12 +62,22 @@ export function reactToDraw(p: DrawState) {
     if (p.phase === 'sealed') { setMood('wave', 1600, 'Sealed. Nobody can change it now.'); play('seal'); }
     if (p.phase === 'rolling') { setMood('nervous', 0, 'Come on, big numbers…'); play('dice'); }
     if (p.phase === 'shuffling') setMood('nervous', 0, 'Shuffling the checklist…');
-    if (p.phase === 'revealed') { setMood('celebrate', 5000, 'Results locked. Good luck everyone!'); play('win'); }
+    if (p.phase === 'revealed') {
+      setMood('celebrate', 5000, 'Results locked. Good luck everyone!');
+      play('win');
+      const n = Math.min(p.left?.length ?? 0, p.order?.length ?? 0);
+      if (n) celebrate({ game: p.title ?? 'Draw', name: p.left![0], prize: p.order![0], note: n > 1 ? `and ${n - 1} more matched` : undefined, tier: 'lime' });
+    }
     if (p.phase === 'ready') setMood('idle');
   }
   if (p.kind === 'wheel') {
     if (p.spinning) setMood('nervous', 0, 'Round and round it goes…');
-    else if (p.winner) { setMood('celebrate', 5000, `${p.winner} wins!`); play('win'); play('cheer', { volume: 0.7 }); }
+    else if (p.winner) {
+      setMood('celebrate', 5000, `${p.winner} wins!`);
+      play('win');
+      play('cheer', { volume: 0.7 });
+      celebrate({ game: 'Wheel of fortune', name: p.winner, prize: p.subtitle?.split('prize: ')[1], tier: 'gold' });
+    }
   }
   if (p.kind === 'duck') {
     window.clearTimeout(raceTimer);
@@ -80,7 +94,10 @@ export function reactToDraw(p: DrawState) {
       for (let q = 1; q <= 4; q++) at(until + (dur * q) / 5, () => play('quack', { rate: 0.85 + Math.random() * 0.4 }));
       // The winner crosses at 78% of the race time (see DuckRace).
       at(until + dur * 0.78, () => { play('win'); play('cheer', { volume: 0.7 }); });
-      raceTimer = window.setTimeout(() => setMood('celebrate', 5000, p.order?.[0] ? `${p.order[0]} wins the race!` : undefined), Math.max(0, until + dur * 0.78));
+      raceTimer = window.setTimeout(() => {
+        setMood('celebrate', 5000, p.order?.[0] ? `${p.order[0]} wins the race!` : undefined);
+        if (p.order?.[0]) celebrate({ game: 'Duck race', name: p.order[0], prize: 'First across the line', note: p.order[1] ? `${p.order[1]} came second` : undefined, tier: 'gold' });
+      }, Math.max(0, until + dur * 0.78));
     }
   }
   if (p.kind === 'idle') setMood('idle');

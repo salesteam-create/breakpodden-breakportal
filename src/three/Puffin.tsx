@@ -63,7 +63,7 @@ export default function Puffin({ className = '', mood, framing = 'full', face = 
       setFailed(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
     // Neutral tone mapping keeps the violet hoodie violet (ACES pushes it to pink).
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1;
@@ -92,6 +92,7 @@ export default function Puffin({ className = '', mood, framing = 'full', face = 
     cam.position.set(0, framing === 'bust' ? 1.25 : 1.05, framing === 'bust' ? 3.2 : 4.3);
     cam.lookAt(target);
 
+    const seed = Math.random() * 6;
     const B: Record<string, THREE.Bone> = {};
     const base: Record<string, THREE.Quaternion> = {};
     let model: THREE.Object3D | null = null;
@@ -156,15 +157,31 @@ export default function Puffin({ className = '', mood, framing = 'full', face = 
       const hy = Math.max(-0.6, Math.min(0.6, mouse.sx * 0.7)) - face * 0.6;
       const hx = Math.max(-0.3, Math.min(0.3, mouse.sy * 0.3));
       let hips = 0, spine = br * 0.025, armL = 0, armR = 0, foreR = 0, foreL = 0, tilt = 0, shake = 0, lean = 0;
-      const mood = calm && m.mood !== 'idle' ? 'calm' : m.mood;
+      let mood: string = calm && m.mood !== 'idle' ? 'calm' : m.mood;
+      let kk = k;
+      // When idle, the puffin fidgets: every few seconds it waves, looks around, hops or flaps.
+      let sway = 0;
+      if (mood === 'idle' && !calm) {
+        sway = Math.sin(s * 0.7 + seed) * 0.14;
+        const period = 6.5;
+        const c = (s + seed * 3) % period;
+        if (c < 1.8) {
+          const act = Math.floor((s + seed * 3) / period) % 4;
+          kk = c;
+          mood = ['wave', 'look', 'hop', 'flap'][act];
+        }
+      }
       if (mood === 'calm') { armL = 0.9; armR = -0.9; }
-      if (mood === 'wave') { const q = Math.min(1, k * 3); armR = -1.25 * q; foreR = -0.6 * q + Math.sin(k * 10) * 0.35 * q; tilt = -0.12 * q; }
-      if (mood === 'hop') { const p = (k % 1.1) / 1.1, j = Math.sin(Math.min(p / 0.55, 1) * Math.PI); hips = j * 0.28; armL = -0.5 * j; armR = 0.5 * j; lean = -0.1 * Math.sin(p * Math.PI * 2); }
+      if (mood === 'look') { const q = Math.sin(Math.min(1, kk / 1.8) * Math.PI); tilt = Math.sin(kk * 3.4) * 0.25 * q; lean = -0.05 * q; }
+      if (mood === 'flap') { const q = Math.sin(Math.min(1, kk / 1.8) * Math.PI); const f = Math.abs(Math.sin(kk * 14)) * q; armL = 1.1 * f; armR = -1.1 * f; hips = f * 0.05; }
+      if (mood === 'wave') { const k = kk; const q = Math.min(1, k * 3) * (m.mood === 'idle' ? Math.sin(Math.min(1, k / 1.8) * Math.PI) : 1); armR = -1.25 * q; foreR = -0.6 * q + Math.sin(k * 10) * 0.35 * q; tilt = -0.12 * q; }
+      if (mood === 'hop') { const k = kk; const p = (k % 1.1) / 1.1, j = Math.sin(Math.min(p / 0.55, 1) * Math.PI); hips = j * 0.28; armL = -0.5 * j; armR = 0.5 * j; lean = -0.1 * Math.sin(p * Math.PI * 2); }
       if (mood === 'nervous') { shake = Math.sin(s * 28) * 0.03; armL = -0.45; armR = 0.45; foreL = 0.9; foreR = -0.9; lean = 0.14; tilt = Math.sin(s * 3) * 0.1; }
       if (mood === 'celebrate') { const p = (k % 0.8) / 0.8, j = Math.abs(Math.sin(p * Math.PI)); hips = j * 0.18; armL = 1.9; armR = -1.9; foreL = -0.3 + Math.sin(s * 12) * 0.25; foreR = 0.3 - Math.sin(s * 12) * 0.25; tilt = Math.sin(s * 6) * 0.12; }
       if (model) {
         model.position.y = hips;
         model.rotation.z = shake;
+        model.rotation.y = face + sway;
         pose('Spine', lean + spine, 0, 0);
         pose('Spine01', spine, 0, 0);
         pose('Head', hx, hy, tilt);

@@ -62,7 +62,7 @@ export default function Companion({ section, docked }: { section: string; docked
       {line && <div key={line} className="bubble" role="status">{line}</div>}
       <Puffin
         className="companion-3d"
-        framing="bust"
+        framing={docked ? 'full' : 'bust'}
         face={docked ? 0.3 : -0.35}
         onClick={() => {
           const n = (tip + 1) % tips.length;

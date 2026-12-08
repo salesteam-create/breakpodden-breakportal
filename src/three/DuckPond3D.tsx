@@ -307,7 +307,7 @@ export default function DuckPond3D({ ducks, order, duration, startedAt, height, 
           const txt = `${done && rank < 3 ? `${rank + 1}. ` : ''}${r.name}`;
           if (lab.textContent !== txt) lab.textContent = txt;
           lab.classList.toggle('champ', isChamp);
-          lab.classList.toggle('dim', n > 8 && racing && !isChamp && !(done && rank < 3) && (done || !lead.has(r.name)));
+          lab.classList.toggle('dim', n > 8 && !isChamp && (!racing || (!(done && rank < 3) && (done || !lead.has(r.name)))));
         }
       });
       bulbs.forEach((m, i) => { m.emissiveIntensity = calm ? 1.6 : (Math.floor(t * (racing ? 8 : 2)) + i) % 3 === 0 ? 3.4 : 0.6; });

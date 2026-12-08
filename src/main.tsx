@@ -4,6 +4,7 @@ import App from './App.tsx';
 import { installSfx } from './lib/sfx.ts';
 import './styles.css';
 import './play.css';
+import './rush.css';
 
 installSfx();
 

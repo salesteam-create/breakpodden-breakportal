@@ -19,6 +19,8 @@ import StreamView from './pages/StreamView.tsx';
 import TodayPage from './pages/TodayPage.tsx';
 import HistoryPage from './pages/HistoryPage.tsx';
 import Companion from './components/Companion.tsx';
+import WinBurst from './components/WinBurst.tsx';
+import { kr } from './lib/data.ts';
 import { setMuted, useMuted } from './lib/sfx.ts';
 
 seedHistory();
@@ -138,6 +140,21 @@ function Search() {
   );
 }
 
+/** Collapsible sidebar group with a coloured icon, like a game lobby menu. */
+function Group({ title, icon, tone, children }: { title: string; icon: IconName; tone: string; children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className={`sb-group g-${tone}${open ? '' : ' closed'}`}>
+      <button className="sb-group-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="sb-group-ico"><Icon name={icon} size={14} weight="fill" /></span>
+        <span>{title}</span>
+        <Icon name="caret" size={13} className="sb-caret" />
+      </button>
+      {open && <div className="sb-group-body">{children}</div>}
+    </div>
+  );
+}
+
 export default function App() {
   const [section = '', id] = useRoute();
   const [drawer, setDrawer] = useState(false);
@@ -186,32 +203,30 @@ export default function App() {
           </button>
         </div>
         <nav className="sb-nav">
-          <div className="sb-group">
-            {item('#/', 'Dashboard', 'home', section === '')}
+          {item('#/', 'Dashboard', 'home', section === '')}
+          <Group title="Breaks" icon="ticket" tone="orange">
             {item('#/today', "Today's breaks", 'calendar', section === 'today')}
             {TODAY.map((b) =>
               item(`#/break/${b.id}`, `Break #${b.number}`, b.format === 'random' ? 'dice' : 'ticket', brk?.id === b.id,
                 <em className="nav-meta">{breakInfo(b).state.status === 'done' ? 'Done' : breakInfo(b).state.locked ? 'Fillers' : b.time}</em>),
             )}
             {item('#/history', 'History', 'history', section === 'history' || (!!brk && brk.day < 0))}
-          </div>
-          <div className="sb-group">
+          </Group>
+          <Group title="Giveaways" icon="trophy" tone="blue">
             {item('#/wheel', 'Wheel of fortune', 'wheel', section === 'wheel')}
             {item('#/duck', 'Duck race', 'duck', section === 'duck')}
-          </div>
-          <div className="sb-group">
+          </Group>
+          <Group title="More" icon="grid" tone="lime">
             {item('#/checklists', 'Box checklists', 'list', section === 'checklists')}
             {item('#/proofs', 'Fairness proofs', 'shield', section === 'proofs' || section === 'proof',
               draws > 0 ? <em className="nav-count">{draws}</em> : null)}
-          </div>
-          <div className="sb-group">
             <button className="nav-item" onClick={openStreamWindow}>
               <Icon name="live" size={18} />
               <span>Stream view</span>
             </button>
-          </div>
+          </Group>
         </nav>
-        {section !== '' && wide && <Companion section={section} docked />}
+        {wide && <Companion section={section} docked />}
         <button
           className="nav-item sb-reset"
           onClick={() => { if (confirm('Reset the demo? All draws and proofs on this device are cleared.')) resetDemo(); }}
@@ -220,7 +235,8 @@ export default function App() {
           <span>Reset demo</span>
         </button>
       </aside>
-      {section !== '' && !wide && <Companion section={section} />}
+      {!wide && <Companion section={section} />}
+      <WinBurst />
       <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
 
       <div className="main">
@@ -228,6 +244,18 @@ export default function App() {
           <button className="icon-btn ghost menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}>
             <Icon name="menu" size={20} />
           </button>
+          <div className="tb-tabs" role="tablist" aria-label="Sections">
+            <a role="tab" aria-selected={section !== 'wheel' && section !== 'duck'} href="#/" className={section !== 'wheel' && section !== 'duck' ? 'on' : ''}><Icon name="ticket" size={15} weight="fill" /> Breaks</a>
+            <a role="tab" aria-selected={section === 'wheel' || section === 'duck'} href="#/wheel" className={section === 'wheel' || section === 'duck' ? 'on' : ''}><Icon name="trophy" size={15} weight="fill" /> Giveaways</a>
+          </div>
+          <div className="tb-center">
+            <a href="#/today" className="tb-pool" title="Boxes on the table tonight">
+              <span className="tb-coin" aria-hidden="true">kr</span>
+              <b>{kr(TODAY.reduce((a, t) => a + t.boxPrice, 0))}</b>
+              <Icon name="caret" size={14} />
+            </a>
+            <button className="tb-live" onClick={openStreamWindow}><i className="live-dot sm" /> Go live</button>
+          </div>
           <Search />
           <div className="topbar-right">
             <button

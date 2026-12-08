@@ -9,6 +9,7 @@ import DuckRace from '../components/DuckRace.tsx';
 import Icon from '../components/Icon.tsx';
 import Puffin from '../three/Puffin.tsx';
 import { reactToDraw } from '../lib/mood.ts';
+import WinBurst from '../components/WinBurst.tsx';
 
 const MAX_ROWS = 18;
 
@@ -124,6 +125,7 @@ export default function StreamView() {
 
   return (
     <div className={`stream-root${green ? ' green' : ''}`}>
+      <WinBurst />
       <div className="stream-controls">
         <button className="btn btn-sm" onClick={() => setGreen(!green)}>{green ? 'Dark background' : 'Green screen'}</button>
       </div>

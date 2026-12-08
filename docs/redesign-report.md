@@ -81,3 +81,17 @@ Shine. Both games share one stage: a studio panorama made with Higgsfield gives 
 Higgsfield art. Animated icons for the six games, a card back for the reveal cards, and a trophy, coin and treasure chest used in the winner banners and the prize pool card.
 
 Checks. All 26 flow checks and 21 requirement checks pass with normal and reduced motion, 10 unit tests pass, and no page scrolls sideways from 1024 px down to 320 px. The single-file build is 5.9 MB.
+
+## Lobby redesign, real 3D props and win celebrations
+
+Look and feel. The dashboard now follows the casino-lobby reference: a soft slate shell, a sidebar grouped into Breaks, Giveaways and More, a top bar with section tabs, the box pool and a green Go live button, three promo banners, a row of six game tiles, tonight's breaks as art tiles and a live activity table. Type is Rubik throughout, with heavy uppercase titles on tiles and banners.
+
+Real 3D props. The animated GIF icons were choppy (9 frames), so they are gone. Every game icon, plus the trophy, chest and coin, is now a textured 3D model made with Higgsfield image-to-3D (9 models, 30 credits each). Each model was shrunk offline from about 4 MB to about 0.6 MB (quantized geometry, 640 px texture) and loads from `models/` beside the page. One shared WebGL canvas draws every prop on the page, so there is a single GPU context and one render loop; the props sway gently, spin once when hovered and pause off screen. The still image shows until a model is ready and on devices without WebGL.
+
+Puffin. The host is now on every page, including the dashboard (in the first banner and docked in the sidebar). It used to be hidden on the dashboard and on screens shorter than 780 px, which is why it seemed missing. When idle it now waves, looks around, hops or flaps every few seconds, sways, follows the cursor and hops when a game tile is hovered.
+
+Win celebration. Any win (wheel winner, duck race winner, team or filler draw reveal) triggers a full-screen moment: the screen dims, light rays turn, a winner card pops in with a springy bounce and a glowing rarity frame, a 3D trophy spins onto the card, confetti and gold coins burst out, and the puffin jumps in cheering, with sound. It never blocks the page and clears itself after a few seconds.
+
+Dice board. The dice now roll on a full-width felt tray with padded walls, a gold rail and the portal name printed on the felt. The dice are larger, the throw comes in from the side, and the shuffle total pops in as a gold badge when they land.
+
+Smoothness. Fewer WebGL contexts, pixel ratio capped on the 3D canvases, no backdrop blur on the shell, and CSS motion limited to transform and opacity.
