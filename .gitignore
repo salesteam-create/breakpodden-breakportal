@@ -1,2 +1,7 @@
 node_modules
 dist
+
+# Local Higgsfield agent skills (installed per session, not part of the app)
+.agents/
+.claude/skills/
+skills-lock.json
