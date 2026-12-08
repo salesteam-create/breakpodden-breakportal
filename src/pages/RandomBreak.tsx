@@ -7,6 +7,8 @@ import { useShuffleDraw } from '../lib/useShuffleDraw.ts';
 import ShuffleBoard from '../components/ShuffleBoard.tsx';
 import { FairnessPanel, LogPanel, RevealGrid, Steps, VoidedPanel, downloadCsv } from '../components/Panels.tsx';
 import { RollProgress, ShuffleModeControl, VoidButton } from '../components/DrawControls.tsx';
+import Dice from '../components/Dice.tsx';
+import { runShuffleDraw } from '../lib/fair.ts';
 import { FillerLock, FillerPanel } from '../components/FillerPanel.tsx';
 import Icon from '../components/Icon.tsx';
 import Hero from '../components/Hero.tsx';
@@ -29,7 +31,14 @@ export default function RandomBreak({ brk }: { brk: Break }) {
   const [preLog, setPreLog] = useState<Log>([]);
   const [winners, setWinners] = useState<string[] | null>(info.fillerRecord ? info.fillerRecord.result!.slice(0, x) : null);
   // A break finished in an earlier visit opens on its saved results; one finished now stays on the live stage.
-  const [doneOnOpen] = useState(!!info.teamRecord);
+  const [doneOnOpen, setDoneOnOpen] = useState(!!info.teamRecord);
+  // Demo replay: void the finished team draw (its proof stays, marked voided) and run the stage again.
+  const [run, setRun] = useState(0);
+  const playAgain = (rec: DrawRecord | null) => {
+    if (rec) saveDraw({ ...rec, voided: { reason: 'Played again in the demo', at: Date.now() } });
+    setDoneOnOpen(false);
+    setRun((n) => n + 1);
+  };
   const addPre = (text: string) => setPreLog((l) => [{ at: Date.now(), text }, ...l]);
   const allImported = imported === rows.length;
 
@@ -77,7 +86,7 @@ export default function RandomBreak({ brk }: { brk: Break }) {
       />
 
       {doneOnOpen && info.teamRecord ? (
-        <DoneView brk={brk} record={info.teamRecord} filler={info.fillerRecord} />
+        <DoneView brk={brk} record={info.teamRecord} filler={info.fillerRecord} onPlayAgain={() => playAgain(info.teamRecord)} />
       ) : !allImported ? (
         <div className="workspace">
           <div className="card stage">
@@ -108,6 +117,8 @@ export default function RandomBreak({ brk }: { brk: Break }) {
         <FillerStage brk={brk} info={info} steps={steps} preLog={preLog} onDone={setWinners} />
       ) : (
         <TeamStage
+          key={run}
+          onPlayAgain={playAgain}
           brk={brk}
           info={info}
           steps={steps}
@@ -205,7 +216,7 @@ function FillerStage({ brk, info, steps, preLog, onDone }: { brk: Break; info: I
   );
 }
 
-function TeamStage({ brk, info, steps, offset, preLog, buyers, tags }: { brk: Break; info: Info; steps: string[]; offset: number; preLog: Log; buyers: string[]; tags: string[] }) {
+function TeamStage({ brk, info, steps, offset, preLog, buyers, tags, onPlayAgain }: { brk: Break; info: Info; steps: string[]; offset: number; preLog: Log; buyers: string[]; tags: string[]; onPlayAgain: (rec: DrawRecord | null) => void }) {
   const [teams, setTeams] = useState<string[]>([]);
   const [view, setView] = useState<'cards' | 'list'>('cards');
   const [fixed, setFixed] = useState<number | undefined>(undefined);
@@ -292,6 +303,9 @@ function TeamStage({ brk, info, steps, offset, preLog, buyers, tags }: { brk: Br
     action = (
       <>
         <span className="chip chip-good"><Icon name="check" size={13} /> Results locked</span>
+        <button className="btn btn-primary" onClick={() => onPlayAgain(draw.record)} title="Demo: voids this draw (the proof stays) and lets you roll again">
+          <Icon name="dice" size={16} /> Play again
+        </button>
         <div className="row" style={{ marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <div className="seg" role="group" aria-label="Result view">
             <button className={view === 'cards' ? 'on' : ''} aria-pressed={view === 'cards'} onClick={() => setView('cards')}><Icon name="grid" size={14} /> Cards</button>
@@ -342,7 +356,10 @@ function TeamStage({ brk, info, steps, offset, preLog, buyers, tags }: { brk: Br
 }
 
 /** A finished break: saved results, proofs and export. Voiding the team draw reopens the break. */
-function DoneView({ brk, record, filler }: { brk: Break; record: DrawRecord; filler: DrawRecord | null }) {
+function DoneView({ brk, record, filler, onPlayAgain }: { brk: Break; record: DrawRecord; filler: DrawRecord | null; onPlayAgain: () => void }) {
+  // The sealed roll can be replayed as often as you like; it always lands on the same values.
+  const dice = useMemo(() => (record.inputs.shuffles ? null : runShuffleDraw(record.seed, record.inputs).dice), [record]);
+  const [replay, setReplay] = useState(0);
   const pairs = record.inputs.left.map((who, i) => ({ who, what: record.result![i], n: i + 1 }));
   const voidIt = (reason: string) => saveDraw({ ...record, voided: { reason, at: Date.now() } });
   return (
@@ -351,6 +368,12 @@ function DoneView({ brk, record, filler }: { brk: Break; record: DrawRecord; fil
         <div className="action-bar">
           <span className="chip chip-good"><Icon name="check" size={13} /> Break done</span>
           <span className="hint">Drawn {new Date(record.createdAt).toLocaleString('nb-NO', { dateStyle: 'medium', timeStyle: 'short' })}.</span>
+          {dice && (
+            <button className="btn btn-primary" onClick={() => setReplay((n) => n + 1)}><Icon name="reset" size={16} /> Replay the roll</button>
+          )}
+          <button className="btn btn-outline" onClick={onPlayAgain} title="Demo: voids this draw (the proof stays) and lets you roll again">
+            <Icon name="dice" size={16} /> Play again
+          </button>
           <div className="row" style={{ marginLeft: 'auto', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <button
               className="btn btn-sm"
@@ -361,6 +384,11 @@ function DoneView({ brk, record, filler }: { brk: Break; record: DrawRecord; fil
             <VoidButton onVoid={voidIt} />
           </div>
         </div>
+        {dice && (
+          <div className="replay-board">
+            <Dice values={dice} rollId={replay} showTotal />
+          </div>
+        )}
         <RevealGrid pairs={pairs} />
       </div>
       <div className="side">

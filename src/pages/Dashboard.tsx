@@ -53,11 +53,7 @@ export default function Dashboard() {
             <i className="cb-arc a1" /><i className="cb-arc a2" />
             <i className="cb-pedestal" />
           </span>
-          <span className="cb-chips" aria-hidden="true">
-            <span className="cb-stack k1">{[0, 1, 2, 3, 4].map((i) => <i key={i} className="cb-chip" />)}</span>
-            <span className="cb-stack k2">{[0, 1, 2].map((i) => <i key={i} className="cb-chip" />)}</span>
-            <i className="cb-chip lone" />
-          </span>
+          <Model3D name="cards" poster={ART.cards} motion="sway" turn={-0.5} className="cb-hero-cards" hoverParent={false} />
           <span className="cb-hero-copy">
             <small>Tonight · {ready.length} of {TODAY.length} ready</small>
             <b>Tonight's<br />breaks</b>
