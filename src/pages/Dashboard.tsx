@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { BREAKS, CHECKLISTS, FILLER_PRICE, ORDERS_394, giveawayEntries, initialPytSlots, kr, uniqueEntrants } from '../lib/data.ts';
+import { BREAKS, CHECKLISTS, ORDERS_394, breakBuyers, giveawayEntries, initialPytSlots, kr, uniqueEntrants } from '../lib/data.ts';
+import { fillerPrice, spotsSold, spotsTotal, unsoldValue } from '../lib/breaks.ts';
+import { breakInfo } from '../lib/useBreak.ts';
 import { getChecklists, listDraws, openStreamWindow } from '../lib/store.ts';
 import { MEDIA } from '../media.ts';
 import Icon from '../components/Icon.tsx';
@@ -8,14 +10,15 @@ import { CountUp, HoverVideo, Monogram } from '../components/Media.tsx';
 
 // Spots sold per break (sample data, matches the break pages).
 const slots403 = initialPytSlots();
-const SOLD: Record<string, [number, number]> = {
-  '394': [ORDERS_394.reduce((a, o) => a + o.qty, 0), BREAKS[0].spots],
-  '403': [slots403.filter((s) => s.owner).length, slots403.length],
-};
+const SOLD: Record<string, [number, number]> = Object.fromEntries(BREAKS.map((b) => [b.id, [spotsSold(b), spotsTotal(b)]]));
+/** Filler price at the default Y; the break page shows the host's current setting. */
+const fillerFrom = (b: (typeof BREAKS)[number]) => fillerPrice(unsoldValue(b), b.fillerSlots);
 const open403 = slots403.filter((s) => !s.owner).length;
 const HERO: Record<string, { word: string; photo: string }> = {
   '394': { word: 'Draw night', photo: MEDIA.heroKick },
   '403': { word: 'Pick & win', photo: MEDIA.heroTrophy },
+  '405': { word: 'Second box', photo: MEDIA.heroKick },
+  '408': { word: 'Late show', photo: MEDIA.heroTrophy },
 };
 const ROTATE_MS = 6000;
 const entries = giveawayEntries().length;
@@ -24,11 +27,12 @@ const teamsInLibrary = Object.values(CHECKLISTS).reduce((a, t) => a + t.length, 
 
 const FEATURES = [
   { href: '#/break/394', tone: 'gold', img: MEDIA.featDice, video: MEDIA.featDiceVid, still: 1.2, title: 'Team draw', text: 'Break #394 · Topps Bundesliga Gold. Every team assigned by a sealed roll.' },
-  { href: '#/break/403', tone: 'red', img: MEDIA.featBall, video: MEDIA.featBallVid, still: 4.8, title: 'Pick your team', text: `Break #403 · Futera World. ${open403} teams still open, fillers from ${FILLER_PRICE} kr.` },
+  { href: '#/break/403', tone: 'red', img: MEDIA.featBall, video: MEDIA.featBallVid, still: 4.8, title: 'Pick your team', text: `Break #403 · Futera World. ${open403} teams still open, fillers from ${fillerFrom(BREAKS[1])} kr.` },
 ];
 const SCHEDULE = [
   { href: '#/break/394', title: 'Break #394 · Topps Bundesliga', image: MEDIA.cardTopps, left: 'Random team', right: `${SOLD['394'][0]}/${SOLD['394'][1]} sold`, progress: SOLD['394'][0] / SOLD['394'][1] },
   { href: '#/break/403', title: 'Break #403 · Futera World', image: MEDIA.cardFutera, left: 'Pick your team', right: `${SOLD['403'][0]}/${SOLD['403'][1]} sold`, progress: SOLD['403'][0] / SOLD['403'][1] },
+  ...BREAKS.slice(2).map((b) => ({ href: `#/break/${b.id}`, title: `Break #${b.number} · ${b.format === 'random' ? 'Topps Bundesliga' : 'Futera World'}`, image: b.format === 'random' ? MEDIA.cardTopps : MEDIA.cardFutera, left: `${b.format === 'random' ? 'Random team' : 'Pick your team'} · ${b.time}`, right: `${SOLD[b.id][0]}/${SOLD[b.id][1]} sold`, progress: SOLD[b.id][0] / SOLD[b.id][1] })),
   { href: '#/wheel', title: 'Wheel of fortune', image: MEDIA.cardWheel, left: 'Giveaway', right: `${entries} entries`, progress: 0 },
   { href: '#/duck', title: 'Duck race', image: MEDIA.cardDuck, left: 'Giveaway', right: `${ducks} ducks`, progress: 0 },
 ];
@@ -54,9 +58,10 @@ export default function Dashboard() {
   const draws = listDraws();
   const b = BREAKS[fi];
   const [sold, of] = SOLD[b.id] ?? [0, b.spots];
-  const ready = sold === of;
-  const hero = HERO[b.id];
-  const buyers = new Set([...ORDERS_394.map((o) => o.buyer), ...slots403.filter((s) => s.owner).map((s) => s.owner!)]).size;
+  const status = breakInfo(b).state;
+  const ready = !status.locked;
+  const hero = HERO[b.id] ?? HERO['394'];
+  const buyers = new Set(BREAKS.flatMap(breakBuyers)).size;
   const seatsSold = Object.values(SOLD).reduce((a, [s]) => a + s, 0);
   const seats = Object.values(SOLD).reduce((a, [, o]) => a + o, 0);
   const pool = BREAKS.reduce((a, x) => a + x.boxPrice, 0);
@@ -85,7 +90,7 @@ export default function Dashboard() {
           <div className="neo-hero-tint" aria-hidden="true" />
           <div className="neo-hero-body">
             <div className="neo-pills">
-              <span className="neo-pill live"><i className="live-dot sm" /> {ready ? 'Sold out tonight' : 'Fillers open'}</span>
+              <span className="neo-pill live"><i className="live-dot sm" /> {status.label}</span>
               <span className="neo-pill">{b.format === 'random' ? 'Random team' : 'Pick your team'}</span>
               <span className="neo-pill">{b.startsAt}</span>
             </div>
@@ -95,11 +100,15 @@ export default function Dashboard() {
             </h1>
             <p className="neo-lede">
               {b.format === 'random'
-                ? 'Import the buyers, seal the draw and roll live on stream. Every shuffle is verifiable afterwards.'
-                : `${of - sold} teams still open. A sealed filler draw lets ${FILLER_PRICE} kr entries win the rest.`}
+                ? sold === of
+                  ? 'Import the buyers, seal the draw and roll live on stream. Every shuffle is verifiable afterwards.'
+                  : `${of - sold} spots unsold, split into filler slots. The filler winners join the team draw.`
+                : sold === of
+                  ? 'Every team is sold. No filler draw needed.'
+                  : `${of - sold} teams unsold. A sealed filler draw lets ${fillerFrom(b)} kr entries win the rest.`}
             </p>
             <div className="neo-actions">
-              <a href={`#/break/${b.id}`} className="btn-neon"><Icon name="play" size={16} weight="fill" /> {ready ? 'Run the draw' : 'Open team board'}</a>
+              <a href={`#/break/${b.id}`} className="btn-neon"><Icon name="play" size={16} weight="fill" /> {ready ? 'Run the draw' : 'Open break'}</a>
               <button className="btn-glass" onClick={openStreamWindow}><Icon name="live" size={17} /> Stream view</button>
             </div>
             <div className="neo-dots" role="tablist" aria-label="Featured break">

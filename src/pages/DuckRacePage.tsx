@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { giveawayEntries, uniqueEntrants } from '../lib/data.ts';
+import { uniqueEntrants } from '../lib/data.ts';
+import EntryEditor from '../components/EntryEditor.tsx';
 import { commitmentFor, newSeed, runRace, type DrawInputs } from '../lib/fair.ts';
 import { newDrawId, openStreamWindow, publishStream, saveDraw, type DrawRecord } from '../lib/store.ts';
 import DuckRace from '../components/DuckRace.tsx';
@@ -22,7 +23,7 @@ const uniqueNames = (names: string[]) => {
 };
 
 export default function DuckRacePage() {
-  const [text, setText] = useState(uniqueEntrants().join('\n'));
+  const [draft, setDraft] = useState<string[]>(uniqueEntrants);
   const [duration, setDuration] = useState(10);
   const [record, setRecord] = useState<DrawRecord | null>(null);
   const [order, setOrder] = useState<string[]>([]);
@@ -35,8 +36,8 @@ export default function DuckRacePage() {
 
   const addLog = (t: string) => setLog((l) => [{ at: Date.now(), text: t }, ...l]);
   const ducks = useMemo(
-    () => (record ? record.inputs.right : uniqueNames(text.split('\n').map((s) => s.trim()).filter(Boolean)).slice(0, MAX_DUCKS)),
-    [record, text],
+    () => (record ? record.inputs.right : uniqueNames(draft).slice(0, MAX_DUCKS)),
+    [record, draft],
   );
 
   useEffect(() => {
@@ -149,14 +150,7 @@ export default function DuckRacePage() {
 
         <div className="side">
           <FairnessPanel record={record} revealed={revealed} />
-          <div className="card card-pad stack">
-            <div className="spread"><h3>Line-up</h3><span className="dim mono">{ducks.length}/{MAX_DUCKS}</span></div>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} disabled={!!record} aria-label="Duck names, one per line" />
-            <div className="row">
-              <button className="btn btn-sm" disabled={!!record} onClick={() => setText(uniqueEntrants().join('\n'))}>One per buyer</button>
-              <button className="btn btn-sm" disabled={!!record} onClick={() => setText(giveawayEntries().join('\n'))}>One per purchase</button>
-            </div>
-          </div>
+          <EntryEditor entries={draft} onChange={setDraft} disabled={!!record} max={MAX_DUCKS} />
           <LogPanel log={log} />
         </div>
       </div>

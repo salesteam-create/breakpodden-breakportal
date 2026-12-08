@@ -16,6 +16,8 @@ interface Config {
   /** Fixed number of shuffles set by the host; undefined = roll the dice. */
   shuffles?: number;
   mode?: 'choose';
+  breakId?: string;
+  stage?: 'filler' | 'team';
 }
 
 const ROUND_MS = 950;
@@ -67,6 +69,7 @@ export function useShuffleDraw(cfg: Config) {
       inputs,
       revealed: false,
       log: [],
+      ...(cfg.breakId ? { breakId: cfg.breakId, stage: cfg.stage } : {}),
       ...(voided.length ? { replaces: voided[0].id } : {}),
     };
     persist(r);

@@ -116,7 +116,7 @@ function ProofDetail({ d }: { d: DrawRecord }) {
               <thead>
                 <tr>
                   <th>{isShuffle ? '#' : 'Place'}</th>
-                  {isShuffle && <th>{inputs.kind === 'team' ? 'Buyer' : choose ? 'Pick order' : 'Open team'}</th>}
+                  {isShuffle && <th>{inputs.kind === 'team' ? 'Buyer' : choose ? 'Pick order' : inputs.left[0]?.startsWith('Open spot') ? 'Open spot' : 'Open team'}</th>}
                   <th>{inputs.kind === 'team' ? 'Team' : inputs.kind === 'filler' ? 'Winning entry' : inputs.kind === 'duck' ? 'Duck' : 'Winner'}</th>
                 </tr>
               </thead>

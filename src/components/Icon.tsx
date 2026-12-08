@@ -1,7 +1,7 @@
 // Phosphor icon set, addressed by short names so screens never import icons directly.
 
 import {
-  ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowSquareOut, Aperture, Bell, Bird, Broadcast, Cards,
+  ArrowCounterClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowSquareOut, Aperture, CalendarBlank, ClockCounterClockwise, Bell, Bird, Broadcast, Cards,
   CaretDown, CaretRight, Check, ClipboardText, Clock, Crown, DiceFive, DownloadSimple, Eye, FileText, Fire,
   FlagCheckered, GearSix, Hash, House, Lightning, List, ListBullets, LockSimple, LockSimpleOpen, MagicWand,
   MagnifyingGlass, Moon, Package, Play, Plus, Rows, Scissors, SealCheck, ShieldCheck, ShoppingCartSimple, Shuffle,
@@ -18,7 +18,7 @@ const ICONS = {
   rows: Rows, clock: Clock, box: Package, trophy: Trophy, scissors: Scissors, plus: Plus, trash: Trash,
   paste: ClipboardText, live: Broadcast, bolt: Lightning, eye: Eye, file: FileText, ai: MagicWand, cards: Cards,
   seal: SealCheck, gear: GearSix, down: ArrowDown, fire: Fire, crown: Crown, hash: Hash, store: Storefront,
-  play: Play, sidebar: SidebarSimple, alert: Warning,
+  play: Play, sidebar: SidebarSimple, alert: Warning, calendar: CalendarBlank, history: ClockCounterClockwise,
 } satisfies Record<string, PhosphorIcon>;
 
 export type IconName = keyof typeof ICONS;

@@ -4,6 +4,7 @@ import { commitmentFor, newSeed, runWheel, type DrawInputs } from '../lib/fair.t
 import { newDrawId, openStreamWindow, publishStream, saveDraw, type DrawRecord } from '../lib/store.ts';
 import Wheel, { landingRotation } from '../components/Wheel.tsx';
 import { FairnessPanel, LogPanel } from '../components/Panels.tsx';
+import EntryEditor from '../components/EntryEditor.tsx';
 import Hero from '../components/Hero.tsx';
 import Icon from '../components/Icon.tsx';
 import { MEDIA } from '../media.ts';
@@ -11,14 +12,15 @@ import { MEDIA } from '../media.ts';
 const SPIN_MS = 6400;
 
 export default function WheelPage() {
-  const entries = useMemo(giveawayEntries, []);
+  const [draft, setDraft] = useState<string[]>(giveawayEntries);
+  const [record, setRecord] = useState<DrawRecord | null>(null);
+  const entries = record ? record.inputs.right : draft;
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     entries.forEach((e) => m.set(e, (m.get(e) ?? 0) + 1));
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [entries]);
 
-  const [record, setRecord] = useState<DrawRecord | null>(null);
   const [winners, setWinners] = useState<{ name: string; index: number; prize: string }[]>([]);
   const [pending, setPending] = useState<{ name: string; index: number; prize: string } | null>(null);
   const [rotation, setRotation] = useState(0);
@@ -41,14 +43,14 @@ export default function WheelPage() {
     publishStream({
       kind: 'wheel',
       title: 'Giveaway · Wheel of fortune',
-      subtitle: `${remaining.length} entries · one per purchase · prize: ${prize}`,
+      subtitle: `${remaining.length} entries · prize: ${prize}`,
       entries: remaining.map((e) => e.name),
       rotation,
       spinning,
       winner: !spinning && latest ? latest.name : null,
       commitment: record?.commitment ?? '',
     });
-  }, [rotation, spinning, latest, record, prize, remaining.length]);
+  }, [rotation, spinning, latest, record, prize, remaining.length, entries]);
 
   const seal = () => {
     const inputs: DrawInputs = { kind: 'wheel', left: [], right: entries };
@@ -119,7 +121,7 @@ export default function WheelPage() {
           )
         }
         title="Wheel of fortune"
-        lede="One segment per purchase. Three spots bought means three entries on the wheel."
+        lede="One segment per entry. Add buyers from any break, one per spot or one per buyer, or type in any names."
         stats={[
           { label: 'Entries', value: entries.length },
           { label: 'Buyers', value: counts.length },
@@ -133,7 +135,7 @@ export default function WheelPage() {
           <div className="action-bar" key={`${!!record}-${revealed}`}>
             {!record && (
               <>
-                <button className="btn btn-primary btn-lg" onClick={seal}><Icon name="lock" size={18} /> Seal giveaway</button>
+                <button className="btn btn-primary btn-lg" onClick={seal} disabled={entries.length < 2}><Icon name="lock" size={18} /> Seal giveaway</button>
                 <span className="hint">Locks the {entries.length} entries and a secret seed before the first spin.</span>
               </>
             )}
@@ -187,17 +189,7 @@ export default function WheelPage() {
               ))}
             </div>
           </div>
-          <div className="card">
-            <div className="card-head"><h3>Entries</h3><span className="dim mono">{entries.length}</span></div>
-            <div className="card-pad log" style={{ paddingTop: 4, paddingBottom: 4 }}>
-              {counts.map(([name, c]) => (
-                <div key={name} style={{ gridTemplateColumns: '1fr auto' }}>
-                  <span>{name}</span>
-                  <span className="mono dim">×{c}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <EntryEditor entries={entries} onChange={setDraft} disabled={!!record} />
           <LogPanel log={log} />
         </div>
       </div>

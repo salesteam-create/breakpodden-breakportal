@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BREAKS, FILLER_PRICE, entryBuyer, fillerEntries, initialPytSlots, kr, type Slot } from '../lib/data.ts';
-import { openStreamWindow } from '../lib/store.ts';
+import { entriesFrom, entryBuyer, initialPytSlots, kr, type Break, type Slot } from '../lib/data.ts';
+import { fillerPrice, unsoldValue } from '../lib/breaks.ts';
+import { openStreamWindow, saveDraw, type DrawRecord } from '../lib/store.ts';
+import { useBreak } from '../lib/useBreak.ts';
+import { FillerLock, FillerPanel } from '../components/FillerPanel.tsx';
 import { useShuffleDraw } from '../lib/useShuffleDraw.ts';
 import ShuffleBoard from '../components/ShuffleBoard.tsx';
 import { FairnessPanel, LogPanel, RevealGrid, Steps, VoidedPanel } from '../components/Panels.tsx';
@@ -10,7 +13,6 @@ import Hero from '../components/Hero.tsx';
 import { AvatarStack } from '../components/Media.tsx';
 import { MEDIA } from '../media.ts';
 
-const brk = BREAKS.find((b) => b.id === '403')!;
 const STEPS = ['Open spots', 'Seal draw', 'Roll and shuffle', 'Reveal winners', 'Assign teams'];
 type Assign = 'draw' | 'choose';
 type Kind = 'sold' | 'open' | 'filler';
@@ -23,18 +25,30 @@ const LEGEND: { kind: Kind; label: string }[] = [
 /** Allow long split names ("Czechia/Slovakia/Serbia") to wrap after each slash. */
 const breakable = (t: string) => t.replace(/\//g, '/\u200B');
 
-export default function PytBreak() {
-  const [slots, setSlots] = useState<Slot[]>(initialPytSlots);
+/** Team-to-winner pairs of a finished filler draw. */
+const savedPairs = (r: DrawRecord) =>
+  r.picks ?? r.inputs.left.map((team, i) => ({ team, entry: r.result![i] }));
+
+const applyPairs = (slots: Slot[], pairs: { entry: string; team: string }[]) => {
+  const byTeam = new Map(pairs.map((p) => [p.team, p.entry]));
+  return slots.map((x) => (byTeam.has(x.team) ? { ...x, owner: entryBuyer(byTeam.get(x.team)!), viaFiller: true } : x));
+};
+
+export default function PytBreak({ brk }: { brk: Break }) {
+  const info = useBreak(brk);
+  const saved = info.fillerRecord;
+  const [slots, setSlots] = useState<Slot[]>(() => (saved ? applyPairs(initialPytSlots(brk), savedPairs(saved)) : initialPytSlots(brk)));
   const [mode, setMode] = useState<'board' | 'filler'>('board');
   const [assign, setAssign] = useState<Assign>('draw');
   const [fixed, setFixed] = useState<number | undefined>(undefined);
   const [filter, setFilter] = useState<Kind | null>(null);
   const [picks, setPicks] = useState<{ entry: string; team: string }[]>([]);
-  const entries = useMemo(fillerEntries, []);
-  const openTeams = useMemo(() => initialPytSlots().filter((s) => !s.owner).map((s) => s.team), []);
+  const entries = useMemo(() => entriesFrom(brk.fillers), [brk]);
+  const openTeams = useMemo(() => initialPytSlots(brk).filter((s) => !s.owner).map((s) => s.team), [brk]);
 
   const sold = slots.filter((s) => s.owner).length;
-  const openValue = initialPytSlots().filter((s) => !s.owner).reduce((a, s) => a + s.price, 0);
+  const openValue = unsoldValue(brk);
+  const price = fillerPrice(openValue, info.y);
   const soldValue = slots.filter((s) => s.owner && !s.viaFiller).reduce((a, s) => a + s.price, 0);
   const priceOf = (team: string) => slots.find((s) => s.team === team)?.price ?? 0;
 
@@ -49,14 +63,13 @@ export default function PytBreak() {
     winTop: openTeams.length,
     shuffles: fixed,
     mode: assign === 'choose' ? 'choose' : undefined,
+    breakId: brk.id,
+    stage: 'filler',
   });
   const { phase, addLog } = draw;
   const winners = draw.order.slice(0, openTeams.length);
 
-  const assignTeams = (pairs: { entry: string; team: string }[]) => {
-    const byTeam = new Map(pairs.map((p) => [p.team, p.entry]));
-    setSlots((s) => s.map((x) => (byTeam.has(x.team) ? { ...x, owner: entryBuyer(byTeam.get(x.team)!), viaFiller: true } : x)));
-  };
+  const assignTeams = (pairs: { entry: string; team: string }[]) => setSlots((s) => applyPairs(s, pairs));
 
   const reveal = () => {
     draw.reveal();
@@ -79,12 +92,20 @@ export default function PytBreak() {
   const voidDraw = (reason: string) => {
     draw.voidDraw(reason);
     setPicks([]);
-    setSlots(initialPytSlots());
+    setSlots(initialPytSlots(brk));
   };
 
+  /** Voids a filler draw finished in an earlier visit; the open teams go back to open. */
+  const voidSaved = (reason: string) => {
+    if (!saved) return;
+    saveDraw({ ...saved, voided: { reason, at: Date.now() } });
+    setSlots(initialPytSlots(brk));
+  };
+  const savedDone = !!saved && phase === 'ready';
+
   const picking = phase === 'revealed' && assign === 'choose' && picks.length < winners.length;
-  const done = phase === 'revealed' && (assign === 'draw' || picks.length === winners.length);
-  const step = phase === 'ready' ? 1 : phase === 'shuffled' ? 3 : phase === 'revealed' ? (done ? 5 : 4) : 2;
+  const done = savedDone || (phase === 'revealed' && (assign === 'draw' || picks.length === winners.length));
+  const step = savedDone ? 5 : phase === 'ready' ? 1 : phase === 'shuffled' ? 3 : phase === 'revealed' ? (done ? 5 : 4) : 2;
   const takenTeams = new Set(picks.map((p) => p.team));
 
   const pct = Math.round((sold / slots.length) * 100);
@@ -101,6 +122,7 @@ export default function PytBreak() {
             <span className="tag"><Icon name="ticket" size={13} /> Pick your team</span>
             <span className="tag"><Icon name="clock" size={13} /> {brk.startsAt}</span>
             <span className="tag">{pct}% sold</span>
+            <span className={`chip ${info.state.status === 'done' ? 'chip-good' : info.state.locked ? 'chip-gold' : ''}`}>{info.state.label}</span>
           </>
         }
         title={brk.title}
@@ -170,18 +192,17 @@ export default function PytBreak() {
               <div className="spread muted" style={{ fontSize: 13.5 }}><span>Open teams</span><b className="strong">{slots.length - sold}</b></div>
               <div className="spread muted" style={{ fontSize: 13.5 }}><span>Value before fillers</span><b className="strong">{kr(openValue)} open</b></div>
             </div>
-            <div className="card card-pad stack">
-              <h3>Fillers</h3>
-              <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
-                The top teams rarely sell. Fillers sell the remaining {kr(openValue)} as cheap entries. A seeded draw decides
-                which {openTeams.length} entries win the open teams.
-              </p>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Entry price</span><b className="strong">{kr(FILLER_PRICE)}</b></div>
-              <div className="spread muted" style={{ fontSize: 13.5 }}><span>Entries sold</span><b className="strong">{entries.length} ({kr(entries.length * FILLER_PRICE)})</b></div>
-              <button className="btn btn-primary btn-block" onClick={() => setMode('filler')} disabled={done}>
-                {done ? <><Icon name="check" size={16} /> Filler draw done</> : <>Start filler draw <Icon name="arrow" size={16} /></>}
-              </button>
-            </div>
+            <FillerPanel brk={brk} info={info} editable={phase === 'ready' && !saved} />
+            {openTeams.length > 0 && (
+              <div className="card card-pad stack">
+                <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
+                  Fillers sell the {kr(openValue)} of open teams as {kr(price)} entries. A sealed draw decides which {openTeams.length} entries win them.
+                </p>
+                <button className="btn btn-primary btn-block" onClick={() => setMode('filler')} disabled={done}>
+                  {done ? <><Icon name="check" size={16} /> Filler draw done</> : <>Start filler draw <Icon name="arrow" size={16} /></>}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -189,7 +210,10 @@ export default function PytBreak() {
           <div className="card stage">
             <Steps labels={STEPS} current={step} />
             <div className="action-bar" key={`${phase}-${picking}-${done}`} style={{ flexWrap: 'wrap' }}>
-              {phase === 'ready' && (
+              {phase === 'ready' && !savedDone && info.state.locked && (
+                <FillerLock brk={brk} info={info} onUnlock={(r) => { info.unlock(r); addLog(`Host unlocked the filler draw early: "${r}"`); }} />
+              )}
+              {phase === 'ready' && !savedDone && !info.state.locked && (
                 <>
                   <div className="stack" style={{ gap: 8 }}>
                     <div className="seg" role="group" aria-label="How winners get teams">
@@ -237,7 +261,7 @@ export default function PytBreak() {
                   <span className="chip chip-good">{openTeams.length} filler winners assigned</span>
                   <span className="hint">All {slots.length} teams are owned. The break can start.</span>
                   <div className="row" style={{ marginLeft: 'auto' }}>
-                    <VoidButton onVoid={voidDraw} />
+                    <VoidButton onVoid={savedDone ? voidSaved : voidDraw} />
                     <button className="btn btn-sm" onClick={() => setMode('board')}>View team board <Icon name="arrow" size={14} /></button>
                   </div>
                 </>
@@ -270,7 +294,7 @@ export default function PytBreak() {
               </div>
             ) : done ? (
               <RevealGrid
-                pairs={(assign === 'choose' ? picks : openTeams.map((team, i) => ({ team, entry: draw.order[i] }))).map((p, i) => ({
+                pairs={(savedDone ? savedPairs(saved!) : assign === 'choose' ? picks : openTeams.map((team, i) => ({ team, entry: draw.order[i] }))).map((p, i) => ({
                   who: p.entry,
                   what: p.team,
                   n: i + 1,
@@ -291,7 +315,8 @@ export default function PytBreak() {
             )}
           </div>
           <div className="side">
-            <FairnessPanel record={draw.record} revealed={phase === 'revealed'} />
+            <FillerPanel brk={brk} info={info} editable={phase === 'ready' && !saved} />
+            <FairnessPanel record={savedDone ? saved : draw.record} revealed={savedDone || phase === 'revealed'} />
             <VoidedPanel voided={draw.voided} />
             <LogPanel log={draw.log} />
           </div>

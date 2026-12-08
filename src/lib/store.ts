@@ -23,12 +23,16 @@ export interface DrawRecord {
   replaces?: string;
   /** Filler draw in "winners choose" mode: team picked by each winner, in winning order. */
   picks?: { entry: string; team: string }[];
+  /** Break this draw belongs to, and which stage: the filler draw or the team draw. */
+  breakId?: string;
+  stage?: 'filler' | 'team';
   log: { at: number; text: string }[];
 }
 
 const DRAWS_KEY = 'bp-draws';
 const STREAM_KEY = 'bp-stream';
 const CHECKLISTS_KEY = 'bp-checklists';
+const BREAKS_KEY = 'bp-breaks';
 
 const read = <T,>(key: string, fallback: T): T => {
   try {
@@ -55,9 +59,44 @@ export const getDraw = (id: string) => listDraws().find((d) => d.id === id) ?? n
 export function saveDraw(d: DrawRecord) {
   memoryDraws = [d, ...memoryDraws.filter((x) => x.id !== d.id)];
   write(DRAWS_KEY, memoryDraws);
+  notify();
+}
+
+/** Re-renders a component whenever a draw or a break setting is saved. */
+const notify = () => window.dispatchEvent(new Event('bp-change'));
+export function useStoreVersion() {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const on = () => setV((n) => n + 1);
+    window.addEventListener('bp-change', on);
+    return () => window.removeEventListener('bp-change', on);
+  }, []);
+  return v;
 }
 
 export const newDrawId = () => `D-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+
+/** Latest revealed, non-voided draw for a break stage. */
+export const stageDraw = (breakId: string, stage: 'filler' | 'team') =>
+  listDraws().find((d) => d.breakId === breakId && d.stage === stage && d.revealed && !d.voided) ?? null;
+
+export const breakDraws = (breakId: string) => listDraws().filter((d) => d.breakId === breakId);
+
+// ---- Host settings per break ------------------------------------------------
+
+export interface BreakSettings {
+  /** Y: filler slots the unsold spots were split into, set by the host. */
+  fillerSlots?: number;
+  /** Host unlocked the draw before all filler slots sold. */
+  override?: { at: number; reason: string };
+}
+
+export const getBreakSettings = (id: string): BreakSettings => read<Record<string, BreakSettings>>(BREAKS_KEY, {})[id] ?? {};
+export function saveBreakSettings(id: string, s: BreakSettings) {
+  const all = read<Record<string, BreakSettings>>(BREAKS_KEY, {});
+  write(BREAKS_KEY, { ...all, [id]: s });
+  notify();
+}
 
 // ---- Box checklist library ------------------------------------------------
 
@@ -144,6 +183,7 @@ export function resetDemo() {
     localStorage.removeItem(DRAWS_KEY);
     localStorage.removeItem(STREAM_KEY);
     localStorage.removeItem(CHECKLISTS_KEY);
+    localStorage.removeItem(BREAKS_KEY);
   } catch {
     /* storage unavailable: nothing persisted to clear */
   }

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRoute, go } from './lib/router.ts';
-import { BREAKS } from './lib/data.ts';
-import { listDraws, openStreamWindow, resetDemo } from './lib/store.ts';
+import { ALL_BREAKS, TODAY, findBreak } from './lib/data.ts';
+import { listDraws, openStreamWindow, resetDemo, useStoreVersion } from './lib/store.ts';
+import { seedHistory } from './lib/history.ts';
+import { breakInfo } from './lib/useBreak.ts';
 import { useTheme } from './lib/theme.ts';
 import { PRODUCT, WORKSPACE } from './lib/workspace.ts';
 import { MEDIA } from './media.ts';
@@ -14,6 +16,10 @@ import DuckRacePage from './pages/DuckRacePage.tsx';
 import ProofPage from './pages/ProofPage.tsx';
 import ChecklistsPage from './pages/ChecklistsPage.tsx';
 import StreamView from './pages/StreamView.tsx';
+import TodayPage from './pages/TodayPage.tsx';
+import HistoryPage from './pages/HistoryPage.tsx';
+
+seedHistory();
 
 interface Target { href: string; label: string; meta: string; icon: IconName }
 
@@ -21,10 +27,12 @@ interface Target { href: string; label: string; meta: string; icon: IconName }
 function searchTargets(): Target[] {
   const screens: Target[] = [
     { href: '#/', label: 'Dashboard', meta: 'Overview', icon: 'home' },
-    ...BREAKS.map((b) => ({
+    { href: '#/today', label: "Today's breaks", meta: 'Schedule', icon: 'calendar' },
+    { href: '#/history', label: 'Break history', meta: 'Past breaks', icon: 'history' },
+    ...ALL_BREAKS.map((b) => ({
       href: `#/break/${b.id}`,
       label: `Break #${b.number} · ${b.title}`,
-      meta: b.format === 'random' ? 'Random team' : 'Pick your team',
+      meta: `${b.format === 'random' ? 'Random team' : 'Pick your team'} · ${b.day === 0 ? 'today' : 'past'}`,
       icon: (b.format === 'random' ? 'dice' : 'ticket') as IconName,
     })),
     { href: '#/wheel', label: 'Wheel of fortune', meta: 'Giveaway', icon: 'wheel' },
@@ -119,15 +127,18 @@ export default function App() {
   const [section = '', id] = useRoute();
   const [drawer, setDrawer] = useState(false);
   const { theme, toggle } = useTheme();
+  useStoreVersion();
   useEffect(() => setDrawer(false), [section, id]);
 
   // The pop-out stream window renders on its own, without the portal shell.
   if (section === 'stream') return <StreamView />;
 
-  const brk = section === 'break' ? BREAKS.find((b) => b.id === id) : undefined;
+  const brk = section === 'break' ? findBreak(id) : undefined;
   let page: ReactNode;
-  if (brk?.id === '394') page = <RandomBreak />;
-  else if (brk?.id === '403') page = <PytBreak />;
+  if (brk?.format === 'random') page = <RandomBreak brk={brk} />;
+  else if (brk?.format === 'pyt') page = <PytBreak brk={brk} />;
+  else if (section === 'today') page = <TodayPage />;
+  else if (section === 'history') page = <HistoryPage />;
   else if (section === 'wheel') page = <WheelPage />;
   else if (section === 'duck') page = <DuckRacePage />;
   else if (section === 'proofs' || section === 'proof') page = <ProofPage id={id} />;
@@ -160,10 +171,12 @@ export default function App() {
         <nav className="sb-nav">
           <div className="sb-group">
             {item('#/', 'Dashboard', 'home', section === '')}
-            {BREAKS.map((b) =>
+            {item('#/today', "Today's breaks", 'calendar', section === 'today')}
+            {TODAY.map((b) =>
               item(`#/break/${b.id}`, `Break #${b.number}`, b.format === 'random' ? 'dice' : 'ticket', brk?.id === b.id,
-                <em className="nav-meta">{b.startsAt.replace('Tonight ', '')}</em>),
+                <em className="nav-meta">{breakInfo(b).state.status === 'done' ? 'Done' : breakInfo(b).state.locked ? 'Fillers' : b.time}</em>),
             )}
+            {item('#/history', 'History', 'history', section === 'history' || (!!brk && brk.day < 0))}
           </div>
           <div className="sb-group">
             {item('#/wheel', 'Wheel of fortune', 'wheel', section === 'wheel')}
