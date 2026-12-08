@@ -834,3 +834,18 @@ a.lb-tr:hover { background: var(--surface-2); }
 @keyframes cbLive { 70% { box-shadow: 0 0 0 8px rgba(182, 255, 59, 0); } 100% { box-shadow: 0 0 0 0 rgba(182, 255, 59, 0); } }
 @media (prefers-reduced-motion: reduce) { .cb-live { animation: none; } }
 @media (max-width: 560px) { .cb-pedestal { left: 70%; bottom: 3%; width: 220px; margin-left: -110px; } .cb-next-txt b { max-width: 170px; } }
+
+/* Sidebar host: a proper speech bubble above his hat that pops up and types its line. */
+.bubble-rest { visibility: hidden; }
+.companion.docked .bubble {
+  z-index: 3; left: 14px; right: 14px; top: auto; bottom: calc(100% - 26px); width: auto; max-width: none;
+  padding: 12px 16px; border-radius: 18px; font-size: 13.5px; text-align: left;
+  transform-origin: 50% 100%; animation: bubblePop .5s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.companion.docked .bubble::after {
+  content: ""; position: absolute; left: 46%; bottom: -9px; width: 18px; height: 18px; background: #fff;
+  border-radius: 0 0 5px 0; transform: rotate(45deg); box-shadow: 4px 4px 0 rgba(60, 30, 140, .18);
+}
+@keyframes bubblePop { from { opacity: 0; transform: translateY(14px) scale(.6); } }
+@media (max-height: 640px) { .companion.docked .bubble { bottom: calc(100% - 20px); } }
+@media (prefers-reduced-motion: reduce) { .companion.docked .bubble { animation: none; } }

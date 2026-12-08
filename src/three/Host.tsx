@@ -26,6 +26,8 @@ interface Props {
   framing?: 'full' | 'bust' | 'party' | 'tall';
   /** Throw coins and notes while celebrating. */
   money?: boolean;
+  /** Idle fidget is mostly tossing a gold coin and catching it. */
+  coins?: boolean;
   /** Turn the body slightly towards the left or right of the screen. */
   face?: number;
   label?: string;
@@ -69,7 +71,7 @@ function noteTexture() {
   return t;
 }
 
-export default function Host({ className = '', mood, framing = 'full', money = false, face = 0, label = 'The Break Portal host', onClick }: Props) {
+export default function Host({ className = '', mood, framing = 'full', money = false, coins = false, face = 0, label = 'The Break Portal host', onClick }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const moodRef = useRef<{ mood: Mood; changed: number; until: number }>({ mood: mood ?? 'idle', changed: 0, until: 0 });
   const [failed, setFailed] = useState(false);
@@ -142,6 +144,10 @@ export default function Host({ className = '', mood, framing = 'full', money = f
     scene.add(flipChip);
     const coinGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.022, 24);
     const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc53d, metalness: 0.9, roughness: 0.25, emissive: 0x6a3f00, emissiveIntensity: 0.4 });
+    const flipCoin = new THREE.Mesh(coinGeo, coinMat);
+    flipCoin.visible = false;
+    flipCoin.scale.setScalar(1.5);
+    scene.add(flipCoin);
     const noteTex = noteTexture();
     const noteGeo = new THREE.PlaneGeometry(0.32, 0.16);
     const noteMat = new THREE.MeshStandardMaterial({ map: noteTex, roughness: 0.7, side: THREE.DoubleSide });
@@ -245,7 +251,7 @@ export default function Host({ className = '', mood, framing = 'full', money = f
     let nextAct = 0;
     let celebStep = 0;
     let thrownAt = -1;
-    let flip = { t0: -10, n: 0, from: 'RightHand', to: 'LeftHand' };
+    let flip = { t0: -10, n: 0, from: 'RightHand', to: 'LeftHand', coin: false, dur: 0.85 };
     const seed = Math.random() * 4;
     let last = performance.now();
     let raf = 0;
@@ -292,7 +298,13 @@ export default function Host({ className = '', mood, framing = 'full', money = f
             else if (!calm) {
               // Idle fidgets: flip a chip hand to hand, or the odd wave and fist pump.
               const r = Math.random();
-              if (r < 0.6) { flip = { t0: s, n: (flip.n + 1) % 3, from: flip.to, to: flip.from }; flipChip.material = chipMats[flip.n]; nextAct = s + 3.2 + Math.random() * 2; }
+              if (coins && r < 0.62) {
+                // Thumb-flip a gold coin straight up and catch it in the same hand.
+                const hand = Math.random() < 0.7 ? 'RightHand' : 'LeftHand';
+                flip = { t0: s, n: flip.n, from: hand, to: hand, coin: true, dur: 1.05 }; nextAct = s + 1.6 + Math.random() * 1.4;
+              } else if (coins && r < 0.85) {
+                flip = { t0: s, n: flip.n, from: flip.to, to: flip.from === flip.to ? 'LeftHand' : flip.from, coin: true, dur: 0.85 }; nextAct = s + 2 + Math.random() * 1.5;
+              } else if (!coins && r < 0.6) { flip = { t0: s, n: (flip.n + 1) % 3, from: flip.to, to: flip.from, coin: false, dur: 0.85 }; flipChip.material = chipMats[flip.n]; nextAct = s + 3.2 + Math.random() * 2; }
               else if (r < 0.8) { play('Wave', 0.35); nextAct = s + 2.6; }
               else { play('Pump', 0.3); nextAct = s + 1.5; }
             } else nextAct = s + 10;
@@ -315,15 +327,17 @@ export default function Host({ className = '', mood, framing = 'full', money = f
         model.updateMatrixWorld(true);
 
         // The chip arcs from one hand to the other, spinning end over end.
-        const fu = (s - flip.t0) / 0.85;
+        const fu = (s - flip.t0) / flip.dur;
+        const tok = flip.coin ? flipCoin : flipChip;
+        (flip.coin ? flipChip : flipCoin).visible = false;
         if (fu >= 0 && fu <= 1 && B[flip.from] && B[flip.to]) {
           B[flip.from].getWorldPosition(HAND);
           B[flip.to].getWorldPosition(HAND2);
-          flipChip.visible = true;
-          flipChip.position.lerpVectors(HAND, HAND2, fu);
-          flipChip.position.y += Math.sin(fu * Math.PI) * 0.55 + 0.05;
-          flipChip.rotation.set(fu * Math.PI * 6, 0.4, 0);
-        } else flipChip.visible = false;
+          tok.visible = true;
+          tok.position.lerpVectors(HAND, HAND2, fu);
+          tok.position.y += Math.sin(fu * Math.PI) * (flip.from === flip.to ? 0.62 : 0.55) + 0.05;
+          tok.rotation.set(fu * Math.PI * (flip.coin ? 10 : 6), 0.4, 0);
+        } else tok.visible = false;
 
         if (thrownAt > 0 && s > thrownAt) {
           thrownAt = -1;
@@ -365,7 +379,7 @@ export default function Host({ className = '', mood, framing = 'full', money = f
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [framing, face, money]);
+  }, [framing, face, money, coins]);
 
   return (
     <div

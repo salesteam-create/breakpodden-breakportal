@@ -19,6 +19,23 @@ const TIPS: Record<string, string[]> = {
 };
 const KEY = 'bp-companion';
 
+/** Speech bubble that pops up and types its line out; the full text reserves the space. */
+function Bubble({ text }: { text: string }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(text.length); return; }
+    let i = 0;
+    const t = window.setInterval(() => { i += 1; setN(i); if (i >= text.length) clearInterval(t); }, 28);
+    return () => clearInterval(t);
+  }, [text]);
+  return (
+    <div className="bubble" role="status" aria-label={text}>
+      <span aria-hidden="true">{text.slice(0, n)}</span>
+      <span className="bubble-rest" aria-hidden="true">{text.slice(n)}</span>
+    </div>
+  );
+}
+
 export default function Companion({ section, docked }: { section: string; docked?: boolean }) {
   const tips = TIPS[section] ?? TIPS[''];
   const [line, setLine] = useState<string | null>(null);
@@ -59,11 +76,12 @@ export default function Companion({ section, docked }: { section: string; docked
 
   return (
     <div className={`companion${docked ? ' docked' : ''}`}>
-      {line && <div key={line} className="bubble" role="status">{line}</div>}
+      {line && <Bubble key={line} text={line} />}
       <Host
         className="companion-3d"
         framing={docked ? 'tall' : 'bust'}
         face={docked ? 0.3 : -0.35}
+        coins={docked}
         onClick={() => {
           const n = (tip + 1) % tips.length;
           setTip(n);
