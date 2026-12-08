@@ -743,3 +743,12 @@ a.lb-tr:hover { background: var(--surface-2); }
 .pond.is-3d .winner-ribbon { left: calc(50% - 125px); }
 .winner-ribbon::after { display: none !important; }
 @media (max-width: 700px) { .pond.is-3d .winner-ribbon { left: 50%; } }
+
+/* Centre the win card on screen (rays, halo and aura sit behind it); the host stands beside it. */
+.wb3-stage { display: block; margin-top: 0; }
+.wb3-halo, .wb3-aura, .wb3-rays { top: 50%; }
+.wb3-puffin { position: absolute; left: calc(100% - 300px); bottom: -150px; margin: 0; }
+@media (max-width: 640px) {
+  .wb3-stage { display: flex; flex-direction: column; align-items: center; margin-top: 0; }
+  .wb3-puffin { position: relative; left: auto; bottom: auto; margin: -270px -90px -34px; }
+}
