@@ -689,3 +689,38 @@ a.lb-tr:hover { background: var(--surface-2); }
 @media (max-width: 900px) { .cb-host { bottom: -70px; } }
 .wheel3d.is-fill .wheel3d-canvas { aspect-ratio: 6 / 5; min-height: 460px; max-height: 84vh; }
 @media (max-width: 700px) { .wheel3d.is-fill .wheel3d-canvas { aspect-ratio: 1 / 1.05; min-height: 0; } }
+
+/* ---- Win reveal styled like the lobby: violet/pink stage, heavy display type, rounded cards, lime CTA.
+   Animations are unchanged; only colour, type and shape. ---- */
+.wb3 { --g1: #ffe58a; --g2: #ff4fd8; --glow: rgba(200, 80, 255, .55); }
+.wb3-dim { background: radial-gradient(70% 70% at 50% 42%, rgba(123, 47, 247, .9), rgba(58, 14, 150, .94) 50%, rgba(14, 10, 33, .97)); }
+.wb3-halo { border-color: rgba(255, 255, 255, .35); box-shadow: 0 0 40px rgba(255, 79, 216, .45), inset 0 0 40px rgba(176, 92, 255, .4); }
+.wb3-card { width: 400px; gap: 8px; }
+.wb3-title {
+  margin: -10px 0 0; font: 900 70px/1 var(--display); text-transform: uppercase; letter-spacing: -.01em;
+  background: linear-gradient(180deg, #ffffff 45%, #f1e4ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 5px 0 rgba(40, 0, 110, .55)) drop-shadow(0 0 24px rgba(255, 79, 216, .55));
+}
+.wb3-plinth {
+  margin-top: 4px; padding: 14px 28px; min-width: 240px; max-width: 100%; clip-path: none; border-radius: 22px;
+  background: linear-gradient(100deg, #7b2ff7, #c026d3 60%, #ff3dd2);
+  box-shadow: 0 14px 30px rgba(123, 47, 247, .45), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.wb3-plinth .wb3-name { display: block; font: 800 30px/1.1 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; filter: drop-shadow(0 3px 0 rgba(40, 0, 110, .4)); }
+.wb3-game { margin-top: 12px; font: 700 12px var(--sans); letter-spacing: .08em; color: rgba(255, 255, 255, .85); }
+.wb3-prize {
+  margin-top: 4px; padding: 9px 18px; border-radius: 999px; font: 600 14px var(--sans); color: #fff;
+  background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+}
+.wb3-note { color: rgba(255, 255, 255, .78); }
+.wb3-close {
+  height: 46px; padding: 0 34px; border: 0; border-radius: 999px; color: #142100;
+  font: 800 14px var(--display); letter-spacing: .04em; text-transform: uppercase;
+  background: linear-gradient(180deg, #d4ff7a, #9be81f); box-shadow: 0 6px 0 #5f9a0a, 0 12px 26px rgba(155, 232, 31, .35);
+}
+.wb3-close:hover { filter: brightness(1.05); }
+@media (max-width: 640px) {
+  .wb3-card { width: min(340px, calc(100vw - 32px)); }
+  .wb3-title { font-size: 50px; }
+  .wb3-plinth .wb3-name { font-size: 24px; }
+}
