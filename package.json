@@ -12,7 +12,8 @@
   "dependencies": {
     "@phosphor-icons/react": "^2.1.7",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "three": "^0.169.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
