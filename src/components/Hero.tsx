@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Icon, { type IconName } from './Icon.tsx';
-import { ART, type ArtName, type Tone } from '../art.ts';
-import Model3D from '../three/Models.tsx';
+import { type ArtName, type Tone } from '../art.ts';
+import Glam from './Glam.tsx';
 
 interface Props {
   art: ArtName;
@@ -26,7 +26,7 @@ export default function Hero({ art, tone = 'violet', badge, chips, title, lede, 
     <section className={`hero play-hero t-${tone}${compact ? ' compact' : ''}`} data-clip3d>
       <div className="hero-stage" aria-hidden="true">
         <i className="orb o1" /><i className="orb o2" /><i className="spark s1" /><i className="spark s2" /><i className="spark s3" />
-        <Model3D name={art} poster={ART[art]} className="hero-model" hoverParent={false} />
+        <Glam name={art} className="hero-model" />
       </div>
       <div className="hero-body">
         {badge && <span className="hero-badge"><Icon name={badge.icon} size={14} weight="fill" /> {badge.label}</span>}

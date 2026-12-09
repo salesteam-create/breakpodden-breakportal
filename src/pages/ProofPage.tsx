@@ -238,7 +238,7 @@ export default function ProofPage({ id }: { id?: string }) {
             <a href="#/break/394" className="btn btn-primary btn-sm">Run a team draw <Icon name="arrow" size={14} /></a>
           </div>
         ) : (
-          <table className="plain">
+          <table className="plain proof-list">
             <thead><tr><th>Draw</th><th>Type</th><th>When</th><th>Status</th><th /></tr></thead>
             <tbody>
               {draws.map((x) => (

@@ -1,7 +1,7 @@
 // Dashboard laid out like a casino lobby: two big promo cards (tonight's breaks
 // and the live giveaway with the host), every game, tonight's breaks and a live table.
 
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { TODAY, CHECKLISTS, ORDERS_394, initialPytSlots, kr, giveawayEntries, uniqueEntrants, breakBuyers, type Break } from '../lib/data.ts';
 import { spotsSold, spotsTotal, unsoldCount } from '../lib/breaks.ts';
 import { breakInfo } from '../lib/useBreak.ts';
@@ -27,6 +27,7 @@ const kind = (b: Break) => (b.format === 'random' ? 'Random team' : 'Pick your t
 
 export default function Dashboard() {
   const draws = listDraws();
+  const [allActivity, setAllActivity] = useState(false);
   const buyers = new Set(TODAY.flatMap(breakBuyers)).size;
   const pool = TODAY.reduce((a, t) => a + t.boxPrice, 0);
   const boxes = Object.keys(getChecklists()).length;
@@ -144,7 +145,7 @@ export default function Dashboard() {
           <button className="lb-pill" onClick={openStreamWindow}><Icon name="live" size={14} /> Stream view</button>
         </div>
         <div className="lb-table-scroll">
-          <div className="lb-table" role="table" aria-label="Latest orders and draws">
+          <div className={`lb-table${allActivity ? ' all' : ''}`} role="table" aria-label="Latest orders and draws">
             <div className="lb-tr lb-th" role="row">
               <span role="columnheader">Buyer</span><span role="columnheader">Time</span><span role="columnheader">Break</span><span role="columnheader">Took</span><span role="columnheader">Order</span>
             </div>
@@ -168,6 +169,7 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
+        {!allActivity && <button type="button" className="lb-more" onClick={() => setAllActivity(true)}>Show all activity <Icon name="caret" size={14} /></button>}
         <p className="lb-foot dim">Sample orders. The Shopify connection is simulated in this prototype.</p>
       </section>
     </div>

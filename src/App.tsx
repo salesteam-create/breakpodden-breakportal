@@ -228,6 +228,10 @@ export default function App() {
           </Group>
         </nav>
         {wide && <Companion section={section} docked />}
+        <button className="nav-item sb-theme" onClick={toggle}>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+          <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+        </button>
         <button
           className="nav-item sb-reset"
           onClick={() => { if (confirm('Reset the demo? All draws and proofs on this device are cleared.')) resetDemo(); }}
@@ -236,9 +240,8 @@ export default function App() {
           <span>Reset demo</span>
         </button>
       </aside>
-      {!wide && <Companion section={section} />}
       <WinBurst />
-      <HostCameo />
+      {wide && <HostCameo />}
       <div className="scrim" onClick={() => setDrawer(false)} aria-hidden="true" />
 
       <div className="main">
@@ -246,6 +249,10 @@ export default function App() {
           <button className="icon-btn ghost menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}>
             <Icon name="menu" size={20} />
           </button>
+          <a href="#/" className="tb-brand" aria-label={`${PRODUCT} home`}>
+            <span className="brand-mark"><img src={WORKSPACE.logoMark} alt="" /></span>
+            <b>{PRODUCT}</b>
+          </a>
           <div className="tb-tabs" role="tablist" aria-label="Sections">
             <a role="tab" aria-selected={section !== 'wheel' && section !== 'duck'} href="#/" className={section !== 'wheel' && section !== 'duck' ? 'on' : ''}><Icon name="ticket" size={15} weight="fill" /> Breaks</a>
             <a role="tab" aria-selected={section === 'wheel' || section === 'duck'} href="#/wheel" className={section === 'wheel' || section === 'duck' ? 'on' : ''}><Icon name="trophy" size={15} weight="fill" /> Giveaways</a>
@@ -286,6 +293,25 @@ export default function App() {
           </div>
         </header>
         <main className="page" key={`${section}/${id ?? ''}`}>{page}</main>
+        {!wide && (
+          <nav className="tabbar" aria-label="Sections">
+            {([
+              ['#/', 'Home', 'home', section === ''],
+              ['#/today', 'Breaks', 'ticket', section === 'today' || section === 'break' || section === 'history'],
+              ['#/wheel', 'Giveaways', 'trophy', section === 'wheel' || section === 'duck'],
+              ['#/proofs', 'Proofs', 'shield', section === 'proofs' || section === 'proof'],
+            ] as [string, string, IconName, boolean][]).map(([href, label, icon, on]) => (
+              <a key={href} href={href} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>
+                <Icon name={icon} size={22} weight={on ? 'fill' : 'regular'} />
+                <span>{label}</span>
+              </a>
+            ))}
+            <button type="button" className={drawer || section === 'checklists' ? 'on' : ''} onClick={() => setDrawer(true)} aria-label="More: checklists, stream view and settings">
+              <Icon name="grid" size={22} weight={drawer ? 'fill' : 'regular'} />
+              <span>More</span>
+            </button>
+          </nav>
+        )}
         <footer className="app-footer">
           <span>{PRODUCT} · {WORKSPACE.domain} · Shopify connection simulated</span>
           <span>Prototype · sample buyers are invented</span>
