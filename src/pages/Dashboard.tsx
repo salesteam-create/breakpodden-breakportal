@@ -81,7 +81,7 @@ export default function Dashboard() {
             <i className="cb-arc a3" /><i className="cb-arc a4" />
             <i className="cb-pedestal pp" />
           </span>
-          <Glam name="wheel" className="cb-promo-wheel" delay={1.6} sparkle={false} />
+          <Glam name="dice" className="cb-promo-wheel" delay={1.6} sparkle={false} />
           <span className="cb-promo-copy">
             <small><i className="cb-live" />Live giveaway</small>
             <b>{entries} entries<br />on the wheel</b>
