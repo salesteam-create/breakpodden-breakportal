@@ -7,7 +7,7 @@ import Dice from '../components/Dice.tsx';
 import Wheel from '../components/Wheel.tsx';
 import DuckRace from '../components/DuckRace.tsx';
 import Icon from '../components/Icon.tsx';
-import Host from '../three/Host.tsx';
+import HostClip from '../components/HostClip.tsx';
 import { reactToDraw } from '../lib/mood.ts';
 import WinBurst from '../components/WinBurst.tsx';
 
@@ -139,7 +139,7 @@ export default function StreamView() {
             </div>
           </div>
           {body}
-          <Host className="stream-puffin" framing="bust" face={-0.4} />
+          <HostClip className="stream-puffin" every={8000} />
           <div className="stream-foot">
             <span>
               <Icon name="shield" size={24} /> Provably fair

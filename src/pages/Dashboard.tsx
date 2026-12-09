@@ -10,7 +10,7 @@ import { setMood } from '../lib/mood.ts';
 import { ART } from '../art.ts';
 import Glam from '../components/Glam.tsx';
 import type { GlamName } from '../art.ts';
-import Host from '../three/Host.tsx';
+import HostClip from '../components/HostClip.tsx';
 import Icon from '../components/Icon.tsx';
 import { CountUp, Monogram } from '../components/Media.tsx';
 
@@ -91,7 +91,7 @@ export default function Dashboard() {
             </span>
             <span className="cb-cta">Spin now</span>
           </span>
-          <Host className="cb-host" framing="tall" face={-0.35} label="The Break Portal host" />
+          <HostClip className="cb-host" label="The Break Portal host" start="cards" />
         </a>
       </section>
 

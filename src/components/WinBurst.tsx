@@ -9,7 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { onWin, type Win } from '../lib/win.ts';
 import { play } from '../lib/sfx.ts';
 import { load } from '../three/Models.tsx';
-import Host from '../three/Host.tsx';
+import HostClip from './HostClip.tsx';
 import { webglOK } from '../three/gl.ts';
 import { PROPS } from '../art.ts';
 
@@ -161,7 +161,7 @@ export default function WinBurst() {
           {win.prize && <span className="wb3-prize">{win.prize}</span>}
           {win.note && <span className="wb3-note">{win.note}</span>}
         </div>
-        <Host className="wb3-puffin" mood="celebrate" framing="party" money label="The host celebrating the winner" />
+        <HostClip className="wb3-puffin" start="coin" perform every={0} label="The host celebrating the winner" />
       </div>
       <button className="wb3-close" onClick={() => setLeaving(true)}>Close</button>
     </div>

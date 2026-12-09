@@ -4,7 +4,7 @@
 // reduced motion.
 
 import { useEffect, useState } from 'react';
-import Host from '../three/Host.tsx';
+import HostClip from './HostClip.tsx';
 
 const LINES = ['Who is feeling lucky?', 'Good luck tonight!', 'Every draw is sealed first.', 'The wheel is warmed up.', 'Big hits incoming…'];
 
@@ -34,7 +34,7 @@ export default function HostCameo() {
   return (
     <div className={`host-cameo${up ? ' up' : ''}`} style={{ left: `${cameo.x}%` }} aria-hidden="true">
       <div className="host-cameo-bubble">{cameo.line}</div>
-      <Host className="host-cameo-3d" mood="wave" face={0.15} />
+      <HostClip className="host-cameo-3d" start="cards" perform every={0} />
     </div>
   );
 }

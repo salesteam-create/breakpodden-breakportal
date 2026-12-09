@@ -2,7 +2,7 @@
 // It reacts to the draw (through the shared mood) and offers short, factual tips.
 
 import { useEffect, useState } from 'react';
-import Host from '../three/Host.tsx';
+import HostClip from './HostClip.tsx';
 import { onMood } from '../lib/mood.ts';
 import Icon from './Icon.tsx';
 
@@ -77,11 +77,10 @@ export default function Companion({ section, docked }: { section: string; docked
   return (
     <div className={`companion${docked ? ' docked' : ''}`}>
       {line && <Bubble key={line} text={line} />}
-      <Host
+      <HostClip
         className="companion-3d"
-        framing={docked ? 'tall' : 'bust'}
-        face={docked ? 0.3 : -0.35}
-        coins={docked}
+        label="The host. Click for a tip"
+        every={docked ? 9000 : 14000}
         onClick={() => {
           const n = (tip + 1) % tips.length;
           setTip(n);

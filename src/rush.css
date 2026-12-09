@@ -996,3 +996,31 @@ a.lb-tr:hover { background: var(--surface-2); }
   .cb-hero-prop.glam { top: auto; bottom: 8px; right: 2%; width: 42%; height: 40%; transform: none; }
   .cb-coin.glam.k2 { display: none; }
 }
+
+/* ---- Host v2: pre-rendered clips (HostClip). Two stacked layers that cross-fade;
+   a slow breath while resting; a soft fade where the frame cuts the figure. ---- */
+.hc { position: absolute; display: block; outline: none; }
+.hc[role="button"] { cursor: pointer; pointer-events: auto; }
+.hc-body { position: absolute; inset: 0; transform-origin: 50% 100%; animation: hcBreath 4.2s ease-in-out infinite; }
+.hc.is-playing .hc-body { animation-play-state: paused; }
+.hc-fade .hc-body { -webkit-mask: linear-gradient(to bottom, #000 80%, transparent 99%); mask: linear-gradient(to bottom, #000 80%, transparent 99%); }
+.hc-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; max-width: none; opacity: 0; transition: opacity .35s ease; background: transparent; pointer-events: none; }
+.hc-layer.on { opacity: 1; }
+/* The card clip sits 4% higher in its frame than the coin clip; line the two up. */
+.hc-cards { transform: translateY(4%); }
+.hc:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 12px; }
+@keyframes hcBreath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-.4%); } }
+@media (prefers-reduced-motion: reduce) { .hc-body { animation: none; } }
+
+/* Placement */
+.cb-host.hc { right: -14px; left: auto; bottom: -116px; width: 290px; height: 524px; }
+@media (max-width: 1280px) { .cb-host.hc { right: -16px; bottom: -86px; width: 262px; height: 474px; } }
+@media (max-width: 900px) { .cb-host.hc { right: 0; bottom: -80px; width: 240px; height: 434px; } }
+@media (max-width: 560px) { .cb-host.hc { right: -18px; bottom: -64px; width: 190px; height: 344px; } }
+.companion.docked .companion-3d.hc { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; margin: 0; }
+.companion .companion-3d.hc { position: absolute; inset: 0; }
+.host-cameo-3d.hc { position: absolute; inset: 0; }
+.stream-puffin.hc { width: 240px; height: 434px; bottom: 0; }
+.wb3-puffin.hc { width: 330px; height: 597px; animation: wbHop .7s .25s cubic-bezier(.2, 1.5, .4, 1) both; }
+.wb3-puffin.hc { left: calc(100% - 30px); bottom: -120px; }
+@media (max-width: 640px) { .wb3-puffin.hc { position: relative; left: auto; bottom: auto; width: 220px; height: 398px; margin: -200px 0 -60px; } }
