@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import HostClip from './HostClip.tsx';
 import { onMood } from '../lib/mood.ts';
 import Icon from './Icon.tsx';
+import { GLAM } from '../art.ts';
 
 const TIPS: Record<string, string[]> = {
   '': ['Hi! Pick a break to start the show.', 'Every draw is sealed before the roll.'],
@@ -69,8 +70,8 @@ export default function Companion({ section, docked }: { section: string; docked
 
   if (hidden)
     return (
-      <button className={`companion-peek${docked ? ' docked' : ''}`} onClick={() => toggle(false)} aria-label="Show the host">
-        <Icon name="duck" size={18} weight="fill" />
+      <button className={`companion-peek${docked ? ' docked' : ''}`} onClick={() => toggle(false)} aria-label="Show the host" title="Show the host">
+        <img src={GLAM.coin} alt="" draggable={false} />
       </button>
     );
 

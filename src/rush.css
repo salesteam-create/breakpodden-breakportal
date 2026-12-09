@@ -1250,3 +1250,21 @@ a, button, [role="button"] { -webkit-tap-highlight-color: transparent; touch-act
   .lb-break, .lb-break .lb-break-stage img, .lb-break .lb-meter i::after, .lb-break.is-next::after, .lb-break-next .cb-live { animation: none !important; }
   .lb-break { transform: none !important; }
 }
+
+/* ---------- Host peek: the host's gold coin, docked at the sidebar foot ---------- */
+.companion-peek {
+  display: grid; place-items: center; padding: 0; width: 56px; height: 56px; overflow: visible;
+  background: radial-gradient(circle at 50% 35%, #3a2a78, #1a1240 70%);
+  box-shadow: 0 0 0 2px rgba(252, 211, 77, .55) inset, 0 8px 20px rgba(10, 6, 30, .45), 0 0 18px rgba(252, 211, 77, .18);
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
+}
+.companion-peek img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); animation: peekBob 3.2s ease-in-out infinite; }
+.companion-peek:hover { transform: translateY(-2px) scale(1.06); box-shadow: 0 0 0 2px rgba(252, 211, 77, .9) inset, 0 12px 26px rgba(10, 6, 30, .5), 0 0 26px rgba(252, 211, 77, .35); }
+.companion-peek:hover img { animation: peekFlip .7s cubic-bezier(.2, .8, .2, 1); }
+.companion-peek:focus-visible { outline: 3px solid #fcd34d; outline-offset: 3px; }
+@keyframes peekBob { 50% { translate: 0 -3px; } }
+@keyframes peekFlip { from { transform: rotateY(0); } to { transform: rotateY(360deg); } }
+.companion-peek.docked { margin: auto auto 10px 12px; flex: none; }
+.companion-peek.docked ~ .sb-reset { flex: none; }
+.companion-peek.docked ~ .sb-reset { margin-top: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .companion-peek img { animation: none !important; } }
