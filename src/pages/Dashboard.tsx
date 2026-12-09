@@ -7,8 +7,9 @@ import { spotsSold, spotsTotal, unsoldCount } from '../lib/breaks.ts';
 import { breakInfo } from '../lib/useBreak.ts';
 import { getChecklists, listDraws, openStreamWindow } from '../lib/store.ts';
 import { setMood } from '../lib/mood.ts';
-import { ART, PROPS } from '../art.ts';
-import Model3D, { type ModelName } from '../three/Models.tsx';
+import { ART } from '../art.ts';
+import Glam from '../components/Glam.tsx';
+import type { GlamName } from '../art.ts';
 import Host from '../three/Host.tsx';
 import Icon from '../components/Icon.tsx';
 import { CountUp, Monogram } from '../components/Media.tsx';
@@ -34,7 +35,7 @@ export default function Dashboard() {
   const random = TODAY.find((t) => t.format === 'random')!;
   const pyt = TODAY.find((t) => t.format === 'pyt')!;
 
-  const GAMES: { href: string; model: ModelName; poster: string; tone: string; title: string; meta: string }[] = [
+  const GAMES: { href: string; model: GlamName; poster: string; tone: string; title: string; meta: string }[] = [
     { href: `#/break/${random.id}`, model: 'dice', poster: ART.dice, tone: 'violet', title: 'Dice draw', meta: `#${random.number} · ${spotsSold(random)} spots` },
     { href: `#/break/${pyt.id}`, model: 'jersey', poster: ART.jersey, tone: 'lime', title: 'Pick team', meta: `#${pyt.number} · ${unsoldCount(pyt)} open` },
     { href: '#/wheel', model: 'wheel', poster: ART.wheel, tone: 'teal', title: 'Wheel', meta: `${entries} entries` },
@@ -53,7 +54,7 @@ export default function Dashboard() {
             <i className="cb-arc a1" /><i className="cb-arc a2" />
             <i className="cb-pedestal" />
           </span>
-          <Model3D name="cards" poster={ART.cards} motion="sway" turn={-0.5} className="cb-hero-cards" hoverParent={false} />
+          <Glam name="cards" className="cb-hero-cards" delay={1.2} sparkle={false} />
           <span className="cb-hero-copy">
             <small>Tonight · {ready.length} of {TODAY.length} ready</small>
             <b>Tonight's<br />breaks</b>
@@ -69,9 +70,9 @@ export default function Dashboard() {
             </span>
             <span className="cb-cta">Open break #{next.number}</span>
           </span>
-          <Model3D name="chest" poster={PROPS.chest} motion="bob" className="cb-hero-prop" />
-          <Model3D name="coin" poster={PROPS.coin} motion="spin" turn={1.2} className="cb-coin k1" hoverParent={false} />
-          <Model3D name="coin" poster={PROPS.coin} motion="spin" turn={2.6} className="cb-coin k2" hoverParent={false} />
+          <Glam name="chest" className="cb-hero-prop" />
+          <Glam name="coin" className="cb-coin k1" delay={0.8} sparkle={false} />
+          <Glam name="coin" className="cb-coin k2" delay={2.3} sparkle={false} />
         </a>
 
         <a href="#/wheel" className="cb-promo" data-clip3d onPointerEnter={() => setMood('wave', 1600)}>
@@ -80,7 +81,7 @@ export default function Dashboard() {
             <i className="cb-arc a3" /><i className="cb-arc a4" />
             <i className="cb-pedestal pp" />
           </span>
-          <Model3D name="wheel" poster={ART.wheel} motion="sway" turn={0.5} className="cb-promo-wheel" hoverParent={false} />
+          <Glam name="wheel" className="cb-promo-wheel" delay={1.6} sparkle={false} />
           <span className="cb-promo-copy">
             <small><i className="cb-live" />Live giveaway</small>
             <b>{entries} entries<br />on the wheel</b>
@@ -104,7 +105,7 @@ export default function Dashboard() {
             {GAMES.map((g, i) => (
               <a key={g.href} href={g.href} className={`lb-game t-${g.tone}`} style={{ '--d': `${i * 50}ms` } as CSSProperties} data-clip3d onPointerEnter={() => setMood('hop', 900)}>
                 <b className="lb-game-title">{g.title}</b>
-                <Model3D name={g.model} poster={g.poster} turn={(i % 3) * 0.4 - 0.4} className="lb-game-model" />
+                <Glam name={g.model} className="lb-game-glam" delay={i * 0.7} />
                 <span className="lb-game-meta">{g.meta}</span>
               </a>
             ))}

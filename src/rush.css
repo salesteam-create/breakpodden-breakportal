@@ -938,3 +938,61 @@ a.lb-tr:hover { background: var(--surface-2); }
   .cb-host { right: -30px; bottom: -70px; width: 250px; height: 310px; }
   .lb-game-model { left: 4%; right: 4%; }
 }
+
+/* ---- Lobby v5: polished rendered props (Glam). Clean float, a light sweep clipped
+   to each prop's outline, a soft contact shadow and a few calm sparkles. ---- */
+.glam { position: absolute; z-index: 1; pointer-events: none; display: block; }
+.glam-float, .glam-pop { position: absolute; inset: 0; display: block; transform: translateZ(0); backface-visibility: hidden; will-change: transform; }
+.glam-float { animation: glamFloat 5.6s ease-in-out var(--gd, 0s) infinite; }
+.glam-pop { transition: transform .5s cubic-bezier(.2, .9, .25, 1.25); transform-origin: 50% 60%; }
+.glam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; max-width: none; user-select: none; -webkit-user-drag: none; }
+.glam-shine {
+  position: absolute; inset: 0; display: block; mix-blend-mode: soft-light; opacity: .9;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .85) 48%, rgba(255, 255, 255, .95) 50%, rgba(255, 255, 255, .85) 52%, transparent 62%) no-repeat;
+  background-size: 260% 100%; background-position: 150% 0;
+  -webkit-mask: var(--gsrc) center / contain no-repeat; mask: var(--gsrc) center / contain no-repeat;
+  animation: glamShine 6.5s ease-in-out var(--gd, 0s) infinite;
+}
+.glam-shadow {
+  position: absolute; left: 22%; right: 22%; bottom: 1%; height: 9%; border-radius: 50%; display: block;
+  background: radial-gradient(closest-side, rgba(25, 5, 70, .42), rgba(25, 5, 70, 0));
+  animation: glamShadow 5.6s ease-in-out var(--gd, 0s) infinite;
+}
+.glam-spark {
+  position: absolute; width: 14px; height: 14px; opacity: 0; display: block;
+  background: radial-gradient(circle, #fff 0 18%, transparent 19%), conic-gradient(from 45deg, transparent 0 0);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  background: #fff; filter: drop-shadow(0 0 4px rgba(255, 236, 170, .9));
+  animation: glamTwinkle 4.2s ease-in-out infinite;
+}
+.glam-spark.k1 { left: 10%; top: 18%; animation-delay: calc(var(--gd, 0s) - .4s); }
+.glam-spark.k2 { right: 8%; top: 8%; width: 10px; height: 10px; animation-delay: calc(var(--gd, 0s) - 1.9s); }
+.glam-spark.k3 { right: 14%; bottom: 24%; width: 9px; height: 9px; animation-delay: calc(var(--gd, 0s) - 3.1s); }
+@keyframes glamFloat { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.6deg); } 50% { transform: translate3d(0, -4.5%, 0) rotate(1.6deg); } }
+@keyframes glamShadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.84); opacity: .7; } }
+@keyframes glamShine { 0%, 55% { background-position: 150% 0; } 85%, 100% { background-position: -60% 0; } }
+@keyframes glamTwinkle { 0%, 70%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 80% { opacity: .95; transform: scale(1) rotate(45deg); } 90% { opacity: 0; transform: scale(.5) rotate(90deg); } }
+/* Hover: a lift and a small turn, eased with a gentle overshoot. */
+.lb-game:hover .glam-pop, .cb-hero:hover .cb-hero-prop .glam-pop, .cb-promo:hover .cb-promo-wheel .glam-pop { transform: scale(1.08) rotate(-3deg); }
+.lb-game:hover .glam-shine, .cb-hero:hover .cb-hero-prop .glam-shine { animation-duration: 1.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .glam-float, .glam-shine, .glam-shadow, .glam-spark { animation: none !important; }
+  .glam-spark { display: none; }
+}
+
+/* Placement */
+.lb-game-glam { left: 8%; right: 8%; top: 13%; bottom: 13%; }
+@media (max-width: 1300px) { .lb-game-glam { left: 16%; right: 16%; } }
+@media (max-width: 560px) { .lb-game-glam { left: 12%; right: 12%; top: 20%; bottom: 20%; } .glam-spark.k3 { display: none; } }
+.cb-hero-prop.glam { right: 3%; left: auto; top: 50%; width: 44%; height: 84%; transform: translateY(-50%); }
+.cb-coin.glam.k1 { right: 45%; top: 22px; width: 74px; height: 74px; }
+.cb-coin.glam.k2 { right: 4%; bottom: 18px; width: 66px; height: 66px; }
+.cb-hero-cards.glam { left: 34%; bottom: 6%; width: 150px; height: 150px; }
+@container (max-width: 760px) { .cb-hero-cards.glam { left: 33%; bottom: 3%; width: 104px; height: 104px; } }
+@container (max-width: 560px) { .cb-hero-cards.glam { display: none; } }
+.cb-promo-wheel.glam { left: 36%; bottom: 6%; width: 140px; height: 140px; }
+@media (max-width: 900px) { .cb-hero-prop.glam { width: 40%; } }
+@media (max-width: 560px) {
+  .cb-hero-prop.glam { top: auto; bottom: 8px; right: 2%; width: 42%; height: 40%; transform: none; }
+  .cb-coin.glam.k2 { display: none; }
+}
