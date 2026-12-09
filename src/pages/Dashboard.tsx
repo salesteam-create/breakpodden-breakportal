@@ -1,7 +1,7 @@
 // Dashboard laid out like a casino lobby: two big promo cards (tonight's breaks
 // and the live giveaway with the host), every game, tonight's breaks and a live table.
 
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { TODAY, CHECKLISTS, ORDERS_394, initialPytSlots, kr, giveawayEntries, uniqueEntrants, breakBuyers, type Break } from '../lib/data.ts';
 import { spotsSold, spotsTotal, unsoldCount } from '../lib/breaks.ts';
 import { breakInfo } from '../lib/useBreak.ts';
@@ -24,6 +24,65 @@ const ORDERS = [
   ...slots403.filter((s) => s.owner).slice(0, 4).map((s, i) => ({ who: s.owner!, what: s.team, where: 'Break #403', tag: kr(s.price), time: `19:${(31 - i * 4).toString().padStart(2, '0')}` })),
 ];
 const kind = (b: Break) => (b.format === 'random' ? 'Random team' : 'Pick your team');
+
+/** Pointer tilt + glare for a line-up card; CSS does the drawing. */
+function tilt(e: ReactPointerEvent<HTMLElement>) {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width;
+  const y = (e.clientY - r.top) / r.height;
+  el.style.setProperty('--rx', `${(0.5 - y) * 9}deg`);
+  el.style.setProperty('--ry', `${(x - 0.5) * 11}deg`);
+  el.style.setProperty('--gx', `${x * 100}%`);
+  el.style.setProperty('--gy', `${y * 100}%`);
+}
+function untilt(e: ReactPointerEvent<HTMLElement>) {
+  const el = e.currentTarget;
+  el.style.setProperty('--rx', '0deg');
+  el.style.setProperty('--ry', '0deg');
+}
+
+function BreakCard({ t, i, next }: { t: Break; i: number; next: boolean }) {
+  const s = breakInfo(t).state;
+  const sold = spotsSold(t);
+  const total = spotsTotal(t);
+  const unit = t.format === 'random' ? 'spots' : 'teams';
+  const done = s.status === 'done';
+  return (
+    <a
+      href={`#/break/${t.id}`}
+      className={`lb-break s-${s.status}${s.locked ? ' locked' : ''}${next && !done ? ' is-next' : ''} n${i % 4}`}
+      style={{ '--d': `${i * 70}ms` } as CSSProperties}
+      onPointerMove={tilt}
+      onPointerLeave={untilt}
+      onPointerEnter={() => setMood('hop', 700)}
+      aria-label={`Break ${t.number}, ${t.title}, ${t.time}. ${kind(t)}. ${sold} of ${total} ${unit} sold. ${s.label}.`}
+    >
+      <span className="lb-break-glare" aria-hidden="true" />
+      <span className="lb-break-top">
+        <b>#{t.number}</b>
+        <span className="lb-break-time"><Icon name="clock" size={13} /> {t.time}</span>
+      </span>
+      {next && !done && <span className="lb-break-next"><i className="cb-live" /> Next up</span>}
+      <span className="lb-break-stage" aria-hidden="true">
+        <span className="lb-break-spot" />
+        <img src={t.image} alt="" draggable={false} />
+        <span className="lb-break-floor" />
+      </span>
+      <span className="lb-break-body">
+        <span className="lb-break-title">{t.title}</span>
+        <span className="lb-break-kind"><Icon name={t.format === 'random' ? 'dice' : 'ticket'} size={13} /> {kind(t)}</span>
+        <span className="lb-break-sold"><b>{sold}</b>/{total} {unit} sold</span>
+        <span className="lb-meter"><i style={{ width: `${(sold / total) * 100}%` }} /></span>
+        <span className="lb-break-foot">
+          <span className="lb-break-status">{s.locked && <Icon name="lock" size={12} />} {s.label}</span>
+          <span className="lb-break-go">{done ? 'View' : 'Open'} <Icon name="arrow" size={14} /></span>
+        </span>
+      </span>
+    </a>
+  );
+}
 
 export default function Dashboard() {
   const draws = listDraws();
@@ -120,22 +179,7 @@ export default function Dashboard() {
           <a href="#/today" className="lb-pill">All of today</a>
         </div>
         <div className="lb-breaks">
-                    {TODAY.map((t, i) => {
-            const s = breakInfo(t).state;
-            const p = spotsSold(t) / spotsTotal(t);
-            return (
-              <a key={t.id} href={`#/break/${t.id}`} className={`lb-break s-${s.status}${s.locked ? ' locked' : ''} n${i % 4}`}>
-                <span className="lb-break-top"><b>#{t.number}</b><span>{t.time}</span></span>
-                <img src={t.image} alt="" />
-                <span className="lb-break-body">
-                  <span className="lb-break-title">{t.title}</span>
-                  <span className="lb-break-kind">{kind(t)}</span>
-                  <span className="lb-meter" aria-label={`${spotsSold(t)} of ${spotsTotal(t)} sold`}><i style={{ width: `${p * 100}%` }} /></span>
-                  <span className="lb-break-status">{s.locked && <Icon name="lock" size={12} />} {s.label}</span>
-                </span>
-              </a>
-            );
-          })}
+          {TODAY.map((t, i) => <BreakCard key={t.id} t={t} i={i} next={t.id === next.id} />)}
         </div>
       </section>
 
